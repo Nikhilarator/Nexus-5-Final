@@ -1,0 +1,2001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nexus 5.6</title>
+<style>
+    input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:#080C14; --surface:#0F1522; --surface2:#161E30; --border:#1E2A42;
+    --indigo:#6366F1; --indigo-dim:#3730A3; --cyan:#22D3EE; --text:#E2E8F0;
+    --text-dim:#64748B; --text-muted:#FFFFFF; --user-bubble:#1E2A42; --ai-bubble:#0F1B2D;
+    --danger:#EF4444; --success:#10B981; --font-mono:'Courier New', monospace;
+    --chat-font-size: 13.5px;
+  }
+  body.light-theme {
+    --bg:#F8FAFC; --surface:#FFFFFF; --surface2:#F1F5F9; --border:#E2E8F0;
+    --text:#0F172A; --text-dim:#64748B; --text-muted:#94A3B8;
+    --user-bubble:#E0E7FF; --ai-bubble:#F1F5F9;
+  }
+  body.light-theme .icon-btn {
+    color: #111111;
+  }
+  body.light-theme .icon-btn:hover {
+    color: #000000;
+
+  }
+  html, body { height: 100%; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; font-size: 14px; line-height: 1.6; display: flex; overflow: hidden; }
+
+  #sidebar { width: 260px; min-width: 180px; max-width: 480px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; height: 100vh; overflow: hidden; position: relative; }
+  #sidebar-resizer { position: absolute; top:0; right:-3px; bottom:0; width:6px; cursor: col-resize; z-index:50; }
+  #sidebar-resizer:hover { background: rgba(99,102,241,0.3); }
+
+  #logo { padding: 20px 16px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .logo-icon { width:32px; height:32px; background: linear-gradient(135deg, var(--indigo), var(--cyan)); border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; position:relative; overflow:hidden; }
+  .logo-icon::after { content:''; position:absolute; inset:0; background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.15)); }
+  .logo-text { font-size:15px; font-weight:700; letter-spacing:0.05em; }
+  .logo-text span { color: var(--cyan); }
+
+  #new-chat-btn { margin:12px 12px 8px; padding:9px 14px; background: var(--indigo); color:#fff; border:none; border-radius:8px; cursor:pointer; font-size:13px; font-weight:600; display:flex; align-items:center; gap:8px; transition: background 0.15s; }
+  #new-chat-btn:hover { background:#7C3AED; }
+
+  #new-project-btn, #new-file-category-btn { margin:0 12px 10px; padding:7px 14px; background:none; color: var(--text-dim); border:1px solid var(--border); border-radius:8px; cursor:pointer; font-size:12px; font-weight:600; display:flex; align-items:center; gap:8px; transition: color 0.15s, border-color 0.15s; }
+  #new-project-btn:hover, #new-file-category-btn:hover { color: var(--text); border-color: var(--indigo); }
+
+  .sidebar-tabs { display:flex; border-bottom:1px solid var(--border); padding:0 12px; gap:4px; }
+  .stab { flex:1; padding:8px 4px; background:none; border:none; color: var(--text); font-size:11px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; cursor:pointer; border-bottom:2px solid transparent; transition: color 0.15s, border-color 0.15s; }
+  .stab.active { color: var(--cyan); border-bottom-color: var(--cyan); }
+  .stab.disabled { color: var(--text-muted); cursor: not-allowed; }
+
+  .sidebar-panel { display:none; flex-direction:column; flex:1; overflow:hidden; }
+  .sidebar-panel.active { display:flex; }
+
+  #conv-list, #file-list, #memory-list, #quick-messages { flex:1; overflow-y:auto; padding:8px; }
+
+  ::-webkit-scrollbar { width:4px; } ::-webkit-scrollbar-track { background:transparent; } ::-webkit-scrollbar-thumb { background: var(--border); border-radius:4px; }
+
+  .project-group { margin-bottom:10px; }
+  .project-header { display:flex; align-items:center; justify-content:space-between; padding:6px 8px; font-size:11px; font-weight:700; letter-spacing:0.04em; color: var(--text-dim); text-transform:uppercase; cursor:grab; border-radius:7px; gap:6px; }
+  .ph-actions { display:flex; gap:2px; }
+  .ph-btn { opacity:0; transition:opacity 0.15s; background:none; border:none; cursor:pointer; font-size:14px; padding:2px 4px; border-radius:4px; }
+  .project-header:hover .ph-btn, .px-cat-header:hover .ph-btn { opacity:1; }
+  .ph-btn.danger { color: var(--danger); }
+  .ph-btn.edit { color: var(--cyan); }
+
+  .project-group.drag-over, .project-group.drag-over .project-header { background: rgba(99,102,241,0.12); border-radius:8px; }
+  .project-convs { padding-left:4px; }
+
+  .conv-item { padding:9px 10px; border-radius:7px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px; transition: background 0.1s; user-select:none; }
+  .conv-item:hover { background: var(--surface2); }
+  .conv-item.active { background: var(--indigo-dim); }
+  .conv-item.active .conv-title { color:#fff; }
+  .conv-item .conv-title { flex:1; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:13px; }
+  .conv-delete { opacity:0; background:none; border:none; color: var(--danger); cursor:pointer; font-size:14px; padding:2px 4px; border-radius:4px; flex-shrink:0; transition: opacity 0.15s; }
+  .conv-item:hover .conv-delete { opacity:1; }
+
+  .sidebar-item { padding:8px 10px; border-radius:7px; background: var(--surface2); margin-bottom:6px; display:flex; align-items:center; gap:8px; font-size:12px; }
+  .sidebar-item .item-name { flex:1; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .sidebar-item .item-delete { background:none; border:none; color: var(--danger); cursor:pointer; font-size:13px; padding:2px 4px; border-radius:4px; flex-shrink:0; opacity:0; transition: opacity 0.15s; }
+  .sidebar-item:hover .item-delete { opacity:1; }
+
+  #upload-area { margin:8px; padding:14px; border:1.5px dashed var(--border); border-radius:8px; text-align:center; color: var(--text-dim); font-size:12px; cursor:pointer; transition: border-color 0.15s, color 0.15s; }
+  #upload-area:hover { border-color: var(--indigo); color: var(--text); }
+  #file-input, #schedule-input { display:none; }
+
+  #memory-add { margin:8px; display:flex; gap:6px; }
+  #memory-input { flex:1; background: var(--surface2); border:1px solid var(--border); border-radius:7px; color: var(--text); font-size:12px; padding:7px 10px; outline:none; }
+  #memory-input:focus { border-color: var(--indigo); }
+  #memory-save-btn { background: var(--indigo); border:none; border-radius:7px; color:#fff; padding:7px 10px; cursor:pointer; font-size:13px; }
+
+  .toggle-btn { background: var(--border); color: var(--text-dim); border:none; border-radius:12px; padding:4px 12px; font-size:11px; font-weight:700; letter-spacing:0.04em; cursor:pointer; }
+  .toggle-btn.on { background: var(--success); color:#fff; }
+
+  .empty-state { padding:20px; text-align:center; color: var(--text-dim); font-size:12px; }
+
+  #main { flex:1; display:flex; flex-direction:column; height:100vh; min-width:0; }
+  #topbar { height:52px; min-height:36px; max-height:90px; border-bottom:1px solid var(--border); padding:0 16px; display:flex; align-items:center; justify-content:space-between; background: var(--surface); position:relative; gap:8px; }
+  #topbar .icon-btn { font-size: clamp(14px, calc((var(--topbar-h, 52px) - 30px) * 0.5 + 14px), 28px); padding: clamp(5px, calc((var(--topbar-h, 52px) - 30px) * 0.1 + 5px), 12px) clamp(9px, calc((var(--topbar-h, 52px) - 30px) * 0.15 + 9px), 18px); }
+  #topbar-resizer { position:absolute; left:0; right:0; bottom:-3px; height:6px; cursor:row-resize; z-index:50; }
+  #topbar-resizer:hover { background: rgba(99,102,241,0.3); }
+  #chat-title { font-size:14px; font-weight:600; color: var(--text); flex-shrink:0; }
+  #topbar-right { display:flex; align-items:center; gap:6px; overflow-x:auto; }
+
+  .icon-btn { background: var(--surface2); border:1px solid var(--border); border-radius:7px; color: #fff; padding:5px 9px; font-size:14px; cursor:pointer; display:flex; align-items:center; flex-shrink:0; font-weight:600; }
+  .icon-btn:hover { color: var(--text); border-color: var(--indigo); }
+
+  #attach-wrapper { position:relative; flex-shrink:0; }
+  #attach-btn { background: var(--surface2); border:1px solid var(--border); border-radius:7px; color: var(--text-dim); padding:5px 10px; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:6px; }
+  #attach-btn:hover { color: var(--text); border-color: var(--indigo); }
+  #attach-dropdown { display:none; position:absolute; right:0; top:calc(100% + 6px); background: var(--surface2); border:1px solid var(--border); border-radius:8px; min-width:180px; z-index:100; overflow:hidden; max-height:260px; overflow-y:auto; }
+  #attach-dropdown.open { display:block; }
+  .attach-option { padding:9px 14px; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:8px; transition: background 0.1s; }
+  .attach-option:hover { background: var(--surface); }
+  .attach-option.selected { color: var(--cyan); }
+  #attached-indicator { display:none; font-size:11px; color: var(--cyan); background: rgba(34,211,238,0.1); border:1px solid rgba(34,211,238,0.25); border-radius:5px; padding:3px 8px; align-items:center; gap:5px; flex-shrink:0; }
+  #attached-indicator.visible { display:flex; }
+  #clear-attach { background:none; border:none; color: var(--cyan); cursor:pointer; font-size:13px; }
+
+  #messages, #quick-messages, #spanish-messages { flex:1; overflow-y:auto; padding:24px 20px; display:flex; flex-direction:column; gap:20px; }
+
+  #welcome { margin:auto; text-align:center; padding:40px 20px; }
+  .welcome-logo { width:64px; height:64px; background: linear-gradient(135deg, var(--indigo), var(--cyan)); border-radius:16px; margin:0 auto 20px; display:flex; align-items:center; justify-content:center; font-size:30px; position:relative; overflow:hidden; }
+  .welcome-logo::after { content:''; position:absolute; inset:0; background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.12)); }
+  #welcome h1 { font-size:22px; font-weight:700; margin-bottom:8px; }
+  #welcome h1 span { color: var(--cyan); }
+  #welcome p { color: var(--text-dim); font-size:13px; max-width:320px; margin:0 auto 10px; }
+  .welcome-chips { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:14px; }
+  .chip { padding:7px 14px; background: var(--surface2); border:1px solid var(--border); border-radius:20px; font-size:12px; cursor:pointer; color: var(--text-dim); transition: color 0.15s, border-color 0.15s; }
+  .chip:hover { color: var(--text); border-color: var(--indigo); }
+
+  .msg { display:flex; gap:10px; max-width:820px; }
+  .msg.user { flex-direction:row-reverse; margin-left:auto; }
+  .msg-avatar { width:30px; height:30px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0; margin-top:2px; }
+  .msg.user .msg-avatar { background: var(--indigo-dim); }
+  .msg.assistant .msg-avatar { background: linear-gradient(135deg, var(--indigo), var(--cyan)); }
+  .msg-body { display:flex; flex-direction:column; gap:4px; min-width:0; }
+  .msg-role { font-size:11px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color: var(--text-dim); }
+  .msg.user .msg-role { text-align:right; }
+  .msg-bubble { padding:12px 15px; border-radius:12px; font-size: var(--chat-font-size); line-height:1.65; white-space:pre-wrap; word-break:break-word; }
+  .msg-bubble.md-content { white-space:normal; }
+  .msg.user .msg-bubble { background: var(--user-bubble); border:1px solid var(--border); border-top-right-radius:4px; }
+  .msg.assistant .msg-bubble { background: var(--ai-bubble); border:1px solid var(--border); border-top-left-radius:4px; }
+  .md-content .md-p { margin-bottom:8px; } .md-content .md-p:last-child { margin-bottom:0; }
+  .md-content ul { margin:4px 0 8px 18px; } .md-content li { margin-bottom:4px; }
+  .md-content .md-code { background: var(--surface2); padding:2px 5px; border-radius:4px; font-family: var(--font-mono); font-size:0.9em; }
+  .md-content h1, .md-content h2, .md-content h3 { margin:8px 0 6px; }
+
+  .msg-actions { display:flex; gap:6px; } .msg.user .msg-actions { justify-content:flex-end; }
+  .pdf-export-btn, .msg-edit-btn { align-self:flex-start; margin-top:2px; background:none; border:1px solid var(--border); color: var(--text-dim); border-radius:6px; padding:3px 9px; font-size:11px; cursor:pointer; font-family: -apple-system, sans-serif; }
+  .pdf-export-btn:hover { color: var(--cyan); border-color: var(--cyan); }
+  .msg-edit-btn:hover { color: var(--indigo); border-color: var(--indigo); }
+
+  .edit-textarea { width:100%; min-height:60px; background: var(--surface); border:1px solid var(--indigo); border-radius:8px; color: var(--text); font-family:inherit; font-size: var(--chat-font-size); padding:8px; resize:vertical; outline:none; }
+  .edit-actions { display:flex; gap:8px; margin-top:6px; justify-content:flex-end; }
+  .edit-save-btn, .edit-cancel-btn { border:none; border-radius:6px; padding:5px 12px; font-size:12px; cursor:pointer; }
+  .edit-save-btn { background: var(--indigo); color:#fff; } .edit-cancel-btn { background: var(--surface2); color: var(--text-dim); }
+
+  .typing-bubble { background: var(--ai-bubble); border:1px solid var(--border); border-radius:12px; border-top-left-radius:4px; padding:14px 18px; display:flex; gap:5px; align-items:center; }
+  .dot { width:6px; height:6px; border-radius:50%; background: var(--indigo); animation: pulse-dot 1.2s ease-in-out infinite; }
+  .dot:nth-child(2) { animation-delay:0.2s; background: color-mix(in srgb, var(--indigo) 60%, var(--cyan)); }
+  .dot:nth-child(3) { animation-delay:0.4s; background: var(--cyan); }
+  @keyframes pulse-dot { 0%,60%,100% { transform: translateY(0); opacity:0.4; } 30% { transform: translateY(-5px); opacity:1; } }
+
+  #input-area, #quick-input-area, #spanish-input-area { border-top:1px solid var(--border); background: var(--surface); padding:14px 16px; }
+  #input-row, #quick-input-row, #spanish-input-row { display:flex; align-items:flex-end; gap:10px; background: var(--surface2); border:1px solid var(--border); border-radius:12px; padding:10px 12px; transition: border-color 0.15s; }
+  #input-row:focus-within, #quick-input-row:focus-within, #spanish-input-row:focus-within { border-color: var(--indigo); }
+  #msg-input, #quick-input, #spanish-input { flex:1; background:none; border:none; color: var(--text); font-size:14px; resize:none; outline:none; max-height:160px; min-height:22px; font-family:inherit; line-height:1.5; }
+  #msg-input::placeholder, #quick-input::placeholder, #spanish-input::placeholder { color: var(--text-muted); }
+  #send-btn, #quick-send-btn, #spanish-send-btn { background: var(--indigo); border:none; border-radius:8px; color:#fff; width:34px; height:34px; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; transition: background 0.15s, opacity 0.15s; }
+  #send-btn:hover, #quick-send-btn:hover, #spanish-send-btn:hover { background:#7C3AED; }
+
+  #input-meta { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; color: var(--text-muted); font-size:11px; margin-top:8px; }
+  #input-hint-text { grid-column:2; text-align:center; }
+  #counters { grid-column:3; justify-self:end; display:flex; gap:10px; }
+
+  .modal-overlay { display:none; position:fixed; inset:0; background: rgba(0,0,0,0.55); align-items:center; justify-content:center; z-index:300; }
+  .modal-overlay.open { display:flex; }
+  .modal-box { background: var(--surface); border:1px solid var(--border); border-radius:12px; width:340px; max-width:90vw; max-height:80vh; display:flex; flex-direction:column; font-family: -apple-system, sans-serif; }
+  .modal-header { display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid var(--border); font-size:14px; font-weight:700; }
+  .modal-close { background:none; border:none; color: var(--text-dim); font-size:16px; cursor:pointer; }
+  .modal-close:hover { color: var(--text); }
+  .modal-body { padding:14px 16px; overflow-y:auto; }
+
+  .setting-row { display:flex; align-items:center; justify-content:space-between; font-size:13px; margin-bottom:14px; gap:10px; }
+  .setting-row:last-child { margin-bottom:0; }
+  .setting-sub { font-size:11px; color: var(--text-muted); margin-top:3px; }
+  #theme-toggle-btn { background: var(--surface2); border:1px solid var(--border); border-radius:8px; color: var(--text); padding:6px 14px; font-size:12px; cursor:pointer; }
+  .font-size-control { display:flex; align-items:center; gap:8px; }
+  .font-size-control button { background: var(--surface2); border:1px solid var(--border); border-radius:6px; color: var(--text); width:24px; height:24px; cursor:pointer; font-size:13px; }
+
+  .px-box { width:92vw; max-height:92vh; }
+  .px-body { display:flex; flex-direction:column; gap:10px; }
+  #px-tabs { display:flex; gap:6px; flex-wrap:wrap; border-bottom:1px solid var(--border); padding-bottom:8px; }
+  .px-tab { padding:6px 12px; border-radius:7px 7px 0 0; background:#E5E7EB; color:#111111; font-size:12px; font-weight:600; cursor:pointer; border:1px solid var(--border); border-bottom:none; display:flex; align-items:center; gap:6px; }
+  .px-tab.active { background: var(--indigo); color:#FFFFFF; }
+  .px-tab-delete { color: var(--danger); opacity:0.6; font-size:11px; }
+  .px-tab-delete:hover { opacity:1; }
+
+  .px-class-toolbar { display:flex; gap:8px; flex-wrap:wrap; }
+  #px-new-class-btn, #px-new-category-btn, #px-show-all-btn, #px-global-add-btn {
+    background:none; border:1px dashed var(--border); color: var(--text-dim); border-radius:7px; padding:6px 12px; font-size:11px; cursor:pointer;
+  }
+  #px-global-add-btn { border-style:solid; background: var(--indigo); color:#fff; border-color: var(--indigo); }
+  #px-new-class-btn:hover, #px-new-category-btn:hover, #px-show-all-btn:hover { color: var(--text); border-color: var(--indigo); }
+  #px-search-input { background: var(--surface2); border:1px solid var(--border); border-radius:7px; color: var(--text); font-size:12px; padding:6px 10px; flex:1; min-width:140px; }
+
+  #px-global-add-bar { display:flex; gap:8px; align-items:center; }
+  #px-global-add-form { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; background: var(--surface2); border:1px solid var(--border); border-radius:8px; padding:12px; }
+
+  #px-table-wrapper, #px-status-table-wrapper { overflow-x:auto; display:flex; flex-direction:column; gap:14px; }
+
+  .px-field { display:flex; flex-direction:column; gap:3px; }
+  .px-field label { font-size:10px; color: var(--text-dim); text-transform:uppercase; letter-spacing:0.04em; }
+  .px-field input, .px-field select { background: var(--surface); border:1px solid var(--border); border-radius:6px; color: var(--text); font-size:12px; padding:6px 8px; }
+  #px-global-name-input { min-width:160px; }
+  #px-global-add-row-btn { background: var(--indigo); color:#fff; border:none; border-radius:7px; padding:7px 14px; font-size:12px; cursor:pointer; height:30px; }
+
+  .px-cat-box { border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+  .px-cat-header { display:flex; align-items:center; justify-content:space-between; padding:8px 12px; background: var(--surface2); font-size:12px; font-weight:700; }
+  .px-cat-weight { display:flex; align-items:center; gap:4px; font-size:11px; color: var(--text-dim); }
+  .px-weight-input { background: var(--surface); border:1px solid var(--border); border-radius:5px; color: var(--text); font-size:11px; padding:2px 4px; text-align:center; }
+
+  .px-table { width:100%; min-width:750px; border-collapse:collapse; font-size:12px; }
+  .px-table th, .px-table td { border:1px solid var(--border); padding:4px 6px; text-align:left; }
+  .px-table th { background: var(--surface2); font-size:10px; text-transform:uppercase; color: var(--text-dim); }
+  .px-table tr:hover { background: var(--surface2); }
+  .px-row-delete { color: var(--danger); cursor:pointer; background:none; border:none; }
+  .px-editable { background:none; border:none; color: var(--text); font-size:11px; width:100%; font-family: -apple-system, sans-serif; padding:2px; }
+  .px-editable:focus { background: var(--surface2); outline:1px solid var(--indigo); border-radius:4px; }
+
+  .px-status-Not-Started { background:#EF4444 !important; color:#FFFFFF !important; font-weight:600; }
+  .px-status-In-Progress { background:#FACC15 !important; color:#111111 !important; font-weight:600; }
+  .px-status-Submitted    { background:#86EFAC !important; color:#111111 !important; font-weight:600; }
+  .px-status-Graded       { background:#15803D !important; color:#FFFFFF !important; font-weight:600; }
+  .px-status-Completed    { background:#6B7280 !important; color:#FFFFFF !important; font-weight:600; }
+  .px-status-In-Review    { background:#A855F7 !important; color:#FFFFFF !important; font-weight:600; }
+  .px-level-Easy   { background:#22C55E !important; color:#111111 !important; font-weight:600; }
+  .px-level-Medium { background:#F59E0B !important; color:#111111 !important; font-weight:600; }
+  .px-level-Hard   { background:#EF4444 !important; color:#FFFFFF !important; font-weight:600; }
+
+  #link-add-form { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
+  #link-url-input, #link-desc-input { background: var(--surface2); border:1px solid var(--border); border-radius:6px; color: var(--text); font-size:12px; padding:6px 8px; flex:1; min-width:140px; }
+  #link-add-btn { background: var(--indigo); color:#fff; border:none; border-radius:7px; padding:6px 12px; font-size:12px; cursor:pointer; }
+
+  /* NEW (5.6): Schedule */
+  .schedule-grid { display:flex; flex-wrap:wrap; gap:12px; }
+  .schedule-item { width:140px; border:1px solid var(--border); border-radius:8px; overflow:hidden; cursor:pointer; position:relative; }
+  .schedule-item img { width:100%; height:100px; object-fit:cover; display:block; }
+  .schedule-item .schedule-pdf-icon { width:100%; height:100px; display:flex; align-items:center; justify-content:center; font-size:32px; background: var(--surface2); }
+  .schedule-item .schedule-name { font-size:11px; padding:6px; color: var(--text-dim); text-align:center; }
+  .schedule-item .schedule-del { position:absolute; top:4px; right:4px; background: rgba(0,0,0,0.6); color:#fff; border:none; border-radius:4px; font-size:11px; padding:2px 5px; cursor:pointer; }
+  #schedule-viewer img, #schedule-viewer iframe { max-width:100%; max-height:75vh; border-radius:8px; }
+
+  /* NEW (5.6): Exam countdown */
+  .exam-grid { display:flex; flex-wrap:wrap; gap:14px; }
+  .exam-card { width:200px; border:1px solid var(--border); border-radius:10px; padding:14px; background: var(--surface2); position:relative; }
+  .exam-card .exam-name { font-size:13px; font-weight:700; margin-bottom:8px; }
+  .exam-card .exam-time { font-size:20px; font-weight:700; color: var(--cyan); font-family: var(--font-mono); }
+  .exam-card .exam-sub { font-size:10px; color: var(--text-dim); margin-top:4px; }
+  .exam-card .exam-del { position:absolute; top:8px; right:8px; background:none; border:none; color: var(--danger); cursor:pointer; font-size:12px; opacity:0; transition: opacity .15s; }
+  .exam-card:hover .exam-del { opacity:1; }
+  #exam-add-form { display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; }
+  #exam-add-form input { background: var(--surface2); border:1px solid var(--border); border-radius:6px; color: var(--text); font-size:12px; padding:6px 8px; }
+  #exam-name-input { flex:1; min-width:140px; }
+  #exam-add-btn { background: var(--indigo); color:#fff; border:none; border-radius:7px; padding:6px 14px; font-size:12px; cursor:pointer; }
+
+  /* NEW (5.6): Spanish practice */
+  .spanish-layout { display:flex; height:65vh; }
+  #spanish-sidebar { width:160px; border-right:1px solid var(--border); overflow-y:auto; padding:8px; flex-shrink:0; }
+  #spanish-main { flex:1; display:flex; flex-direction:column; min-width:0; }
+  #spanish-new-btn { width:100%; margin-bottom:8px; background: var(--indigo); color:#fff; border:none; border-radius:7px; padding:7px; font-size:12px; cursor:pointer; }
+
+  /* NEW (5.6): Daily brief popup */
+  #daily-brief-content { font-size:13px; line-height:1.7; white-space:pre-wrap; }
+
+  #toast { position:fixed; bottom:24px; left:50%; transform: translateX(-50%) translateY(20px); background: var(--surface2); border:1px solid var(--border); border-radius:8px; padding:10px 18px; font-size:13px; opacity:0; transition: opacity 0.2s, transform 0.2s; pointer-events:none; z-index:400; font-family: -apple-system, sans-serif; }
+  #toast.show { opacity:1; transform: translateX(-50%) translateY(0); }
+  #toast.error { border-color: var(--danger); color: var(--danger); }
+  #toast.success { border-color: var(--success); color: var(--success); }
+</style>
+</head>
+<body>
+
+<aside id="sidebar">
+  <div id="sidebar-resizer"></div>
+  <div id="logo" title="Start a new chat">
+    <div class="logo-icon">⚡</div>
+    <div class="logo-text">NEXUS <span>5.6</span></div>
+  </div>
+  <button id="new-chat-btn">＋ New Chat</button>
+  <div class="sidebar-tabs">
+    <button class="stab active" data-tab="chats">Chats</button>
+    <button class="stab" data-tab="files">Files</button>
+    <button class="stab" data-tab="memory">Memory</button>
+  </div>
+  <div class="sidebar-tabs">
+    <button class="stab" data-tab="quick">Questions</button>
+    <button class="stab disabled" title="Coming soon">—</button>
+    <button class="stab disabled" title="Coming soon">—</button>
+  </div>
+
+  <div class="sidebar-panel active" id="panel-chats">
+    <button id="new-project-btn">New Project</button>
+    <div id="conv-list"><div class="empty-state">No chats yet.<br>Start a new one!</div></div>
+  </div>
+
+  <div class="sidebar-panel" id="panel-files">
+    <button id="new-file-category-btn"> New Category</button>
+    <div id="upload-area" onclick="document.getElementById('file-input').click()">
+      📎 Click to upload PDF, TXT, PNG, or JPEG
+      <input type="file" id="file-input" accept=".pdf,.txt,.png,.jpg,.jpeg">
+    </div>
+    <div id="file-list"><div class="empty-state">No files uploaded yet.</div></div>
+  </div>
+
+  <div class="sidebar-panel" id="panel-memory">
+    <div id="memory-add">
+      <input id="memory-input" type="text" placeholder="e.g. I'm in 10th grade AP Bio">
+      <button id="memory-save-btn" title="Save">＋</button>
+    </div>
+    <div id="memory-list"><div class="empty-state">No memory notes.<br>Add facts about yourself!</div></div>
+  </div>
+
+<div class="sidebar-panel" id="panel-quick">
+    <div style="display:flex; justify-content:flex-end; padding:6px 8px 0;">
+      <button id="quick-clear-btn" style="background:none; border:1px solid var(--border); border-radius:7px; color:var(--danger); font-size:11px; font-weight:600; padding:4px 10px; cursor:pointer;">🗑 Clear</button>
+    </div>
+    <div id="quick-messages"><div class="empty-state">Quick questions here never get saved.<br>Closing the app clears them.</div></div>
+    <div id="quick-input-area">
+      <div id="quick-input-row">
+        <textarea id="quick-input" rows="1" placeholder="Ask something quick…"></textarea>
+        <button id="quick-send-btn" title="Send">➤</button>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<div id="main">
+  <div id="topbar">
+    <div id="topbar-resizer"></div>
+    <span id="chat-title">Nexus 5.6</span>
+    <div id="topbar-right">
+      <div id="attached-indicator">
+        📎 <span id="attached-name">file</span>
+        <button id="clear-attach" title="Remove">✕</button>
+      </div>
+      <div id="attach-wrapper">
+        <button id="attach-btn">📎 Attach ▾</button>
+        <div id="attach-dropdown"></div>
+      </div>
+        <button id="analytics-btn" class="icon-btn" title="Grade Analytics" data-tooltip="Grade Analytics">📈</button>
+      <button id="link-center-btn" class="icon-btn" title="Link Center" data-tooltip="Link Center">🔗</button>
+      <button id="px-btn" class="icon-btn" title="Grade Tracker">📊</button>
+      <button id="px-inprogress-btn" class="icon-btn" title="To-Do — In Progress">📋</button>
+      <button id="px-inreview-btn" class="icon-btn" title="In Review / Warnings">⚠</button>
+      <button id="schedule-btn" class="icon-btn" title="Schedule">📅</button>
+      <button id="spanish-btn" class="icon-btn" title="Spanish Practice">é</button>
+      <button id="coffee-btn" class="icon-btn" title="Daily Brief">☕</button>
+      <button id="exam-btn" class="icon-btn" title="Exam Countdown">📄</button>
+      <button id="settings-btn" class="icon-btn" title="Settings">⚙</button>
+    </div>
+  </div>
+
+  <div id="messages">
+    <div id="welcome">
+      <div class="welcome-logo">⚡</div>
+      <h1>Hey, I'm <span>Nexus 5.6</span></h1>
+      <p>I am the smartest and quickest AI out there</p>
+      <p>I am Your personal AI study assistant. Ask me anything, upload your notes, or let me search the web.</p>
+      <div class="welcome-chips">
+        <div class="chip" onclick="fillInput('Explain photosynthesis simply')"> Explain photosynthesis</div>
+        <div class="chip" onclick="fillInput('Help me outline an essay on the French Revolution')">️ Essay outline</div>
+        <div class="chip" onclick="fillInput('What are the quadratic formula steps?')"> Quadratic formula</div>
+        <div class="chip" onclick="fillInput('Summarize my uploaded notes')"> Summarize my notes</div>
+        <div class="chip" onclick="fillInput('What is the latest news on AI?')"> Search the web</div>
+        <div class="chip" onclick="fillInput('Make me 5 flashcards for mitosis')"> Flashcards</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="input-area">
+    <div id="input-row">
+      <textarea id="msg-input" rows="1" placeholder="Ask Nexus 5.6 anything…" data-gramm="true" data-gramm_editor="true" spellcheck="true"></textarea>
+      <button id="send-btn" title="Send">➤</button>
+    </div>
+    <div id="input-meta">
+      <span id="input-hint-text">Nexus 5.6 can search the web if asked · Enter to send, Shift+Enter for new line</span>
+      <div id="counters">
+        <span id="word-counter">0 words</span>
+        <span id="char-counter">0 chars</span>
+        <span id="token-counter">~0 tokens</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div id="settings-modal" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-header"><span>Settings</span><button class="modal-close" data-modal="settings-modal">✕</button></div>
+    <div class="modal-body">
+      <div class="setting-row"><span>Theme</span><button id="theme-toggle-btn">🌙 Dark</button></div>
+      <div class="setting-row">
+        <div><div>Smart File Search (RAG)</div><div class="setting-sub">Auto-searches all your files every message — uses more tokens</div></div>
+        <button id="rag-toggle-btn" class="toggle-btn">OFF</button>
+      </div>
+      <div class="setting-row"><span>Auto-Memory</span><button id="auto-memory-btn" class="toggle-btn">OFF</button></div>
+      <div class="setting-row">
+        <div><div>Grade Tracker Access</div><div class="setting-sub">Lets the chatbot answer questions about your grades</div></div>
+        <button id="tracker-access-btn" class="toggle-btn">OFF</button>
+      </div>
+      <div class="setting-row">
+        <div><div>Daily Brief Auto-Popup</div><div class="setting-sub">Shows headlines automatically the first time you open Nexus each day</div></div>
+        <button id="daily-brief-toggle-btn" class="toggle-btn">OFF</button>
+      </div>
+      <div class="setting-row">
+        <span>Chat Font Size</span>
+        <div class="font-size-control"><button id="font-dec-btn">－</button><span id="font-size-display">13.5px</span><button id="font-inc-btn">＋</button></div>
+      </div>
+      <div class="setting-row"><span>Estimated Cost (30 days)</span><span id="usage-display" style="font-size:12px;color:var(--text-dim);">loading…</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- PROJECT X -->
+<div id="px-modal" class="modal-overlay">
+  <div class="modal-box px-box">
+    <div class="modal-header">
+      <span>Grade / Assignment Tracker</span>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button id="px-export-btn" class="icon-btn" title="Export to Excel / Google Sheets">⬇ Sheets</button>
+        <button class="modal-close" data-modal="px-modal">✕</button>
+      </div>
+    </div>
+    <div class="modal-body px-body">
+      <div id="px-global-add-bar">
+        <button id="px-global-add-btn">＋ Add Assignment</button>
+        <input id="px-search-input" placeholder="Search assignments by name…">
+      </div>
+      <div id="px-global-add-form" style="display:none;">
+        <div class="px-field"><label>Class</label><select id="px-add-class-select"></select></div>
+        <div class="px-field"><label>Category</label><select id="px-add-category-select"></select></div>
+        <div class="px-field"><label>Assignment</label><input id="px-global-name-input" type="text" placeholder="Name"></div>
+        <div class="px-field"><label>Status</label><select id="px-global-status-input"></select></div>
+        <div class="px-field"><label>Level</label><select id="px-global-level-input"></select></div>
+        <div class="px-field"><label>Quick Pick</label>
+          <select id="px-due-relative">
+            <option value="">— relative day —</option>
+            <option value="today">Today</option>
+            <option value="tomorrow">Tomorrow</option>
+            <option value="sun">Next Sunday</option>
+            <option value="mon">Next Monday</option>
+            <option value="tue">Next Tuesday</option>
+            <option value="wed">Next Wednesday</option>
+            <option value="thu">Next Thursday</option>
+            <option value="fri">Next Friday</option>
+            <option value="sat">Next Saturday</option>
+          </select>
+        </div>
+        <div class="px-field"><label>Due Date</label><input id="px-global-due-input" type="date"></div>
+        <div class="px-field"><label>Date Completed</label><input id="px-global-completed-input" type="date"></div>
+        <button id="px-global-add-row-btn">＋ Add</button>
+      </div>
+      <div id="px-tabs"></div>
+      <div class="px-class-toolbar">
+        <button id="px-new-class-btn">＋ New Class Tab</button>
+        <button id="px-new-category-btn">＋ New Category</button>
+        <button id="px-show-all-btn">Show All</button>
+      </div>
+      <div id="px-table-wrapper"></div>
+    </div>
+  </div>
+</div>
+
+<div id="px-status-modal" class="modal-overlay">
+  <div class="modal-box px-box">
+    <div class="modal-header"><span id="px-status-modal-title">Assignments</span><button class="modal-close" data-modal="px-status-modal">✕</button></div>
+    <div class="modal-body px-body"><div id="px-status-table-wrapper"></div></div>
+  </div>
+</div>
+
+<!-- GRADE ANALYTICS -->
+<div id="analytics-modal" class="modal-overlay">
+  <div class="modal-box px-box">
+    <div class="modal-header"><span>📈 Grade Analytics</span><button class="modal-close" data-modal="analytics-modal">✕</button></div>
+    <div class="modal-body px-body">
+      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-bottom:8px;">
+        <div class="px-field">
+          <label>Class</label>
+          <select id="analytics-class-select" style="background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px;padding:6px 8px;min-width:160px;"></select>
+        </div>
+        <div class="px-field">
+          <label>Category</label>
+          <select id="analytics-category-select" style="background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px;padding:6px 8px;min-width:160px;"></select>
+        </div>
+        <button id="analytics-load-btn" style="background:var(--indigo);color:#fff;border:none;border-radius:7px;padding:7px 16px;font-size:12px;cursor:pointer;height:32px;">Load Graph</button>
+      </div>
+      <div id="analytics-summary" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;"></div>
+      <div style="position:relative;width:100%;height:380px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;overflow:hidden;">
+        <canvas id="analytics-canvas" style="width:100%;height:100%;"></canvas>
+        <div id="analytics-empty" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text-dim);font-size:13px;">Select a class and click Load Graph</div>
+      </div>
+      <div id="analytics-tooltip" style="position:fixed;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:12px;pointer-events:none;opacity:0;transition:opacity 0.15s;z-index:500;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- LINK CENTER -->
+<div id="links-modal" class="modal-overlay">
+  <div class="modal-box px-box">
+    <div class="modal-header"><span>🔗 Link Center</span><button class="modal-close" data-modal="links-modal">✕</button></div>
+    <div class="modal-body px-body">
+      <div id="link-add-form">
+        <input id="link-url-input" type="text" placeholder="https://...">
+        <input id="link-desc-input" type="text" placeholder="What this links to">
+        <button id="link-add-btn">＋ Add</button>
+      </div>
+      <table class="px-table"><thead><tr><th>Link</th><th>Description</th><th></th></tr></thead><tbody id="link-table-body"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- SCHEDULE -->
+<div id="schedule-modal" class="modal-overlay">
+  <div class="modal-box px-box">
+    <div class="modal-header">
+      <span>📅 Schedule</span>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button id="schedule-upload-btn" class="icon-btn" title="Upload schedule">＋ Upload</button>
+        <input type="file" id="schedule-input" accept=".png,.jpg,.jpeg,.pdf">
+        <button class="modal-close" data-modal="schedule-modal">✕</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="schedule-grid" id="schedule-grid"></div>
+      <div id="schedule-viewer" style="margin-top:16px; text-align:center;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- EXAM COUNTDOWN -->
+<div id="exam-modal" class="modal-overlay">
+  <div class="modal-box px-box">
+    <div class="modal-header"><span>📄 Exam Countdown</span><button class="modal-close" data-modal="exam-modal">✕</button></div>
+    <div class="modal-body">
+      <div class="exam-grid" id="exam-grid"></div>
+      <div id="exam-add-form">
+        <input id="exam-name-input" type="text" placeholder="Exam name (e.g. AP Bio Final)">
+        <input id="exam-date-input" type="datetime-local">
+        <button id="exam-add-btn">＋ Create</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SPANISH PRACTICE -->
+<div id="spanish-modal" class="modal-overlay">
+  <div class="modal-box px-box">
+    <div class="modal-header"><span>é Spanish Practice</span><button class="modal-close" data-modal="spanish-modal">✕</button></div>
+    <div class="modal-body" style="padding:0;">
+      <div class="spanish-layout">
+        <div id="spanish-sidebar">
+          <button id="spanish-new-btn">＋ New</button>
+          <div id="spanish-conv-list"></div>
+        </div>
+        <div id="spanish-main">
+          <div id="spanish-messages"></div>
+          <div id="spanish-input-area">
+            <div id="spanish-input-row">
+              <textarea id="spanish-input" rows="1" placeholder="Escribe algo…"></textarea>
+              <button id="spanish-send-btn" title="Send">➤</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DAILY BRIEF -->
+<div id="daily-brief-modal" class="modal-overlay">
+  <div class="modal-box" style="width:620px;max-width:95vw;max-height:90vh;">
+    <div class="modal-header" style="padding:18px 22px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:22px;">☕</span>
+        <div>
+          <div style="font-size:16px;font-weight:700;">Today's Brief</div>
+          <div style="font-size:11px;color:var(--text-dim);font-weight:400;" id="daily-brief-date"></div>
+        </div>
+      </div>
+      <button class="modal-close" data-modal="daily-brief-modal">✕</button>
+    </div>
+    <div class="modal-body" style="padding:0;overflow-y:auto;">
+      <div id="daily-brief-content" style="padding:6px 0 16px;"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+let currentConvId = null;
+let attachedFileId = null;
+let isLoading = false;
+let pxCurrentClassId = null;
+let pxShowAll = false;
+let pxSearchTerm = '';
+let chatFontSize = parseFloat(localStorage.getItem('nexus_font_size')) || 13.5;
+let quickHistory = [];
+let spanishCurrentConvId = null;
+let examInterval = null;
+
+const PX_STATUS_OPTIONS = ['Not Started', 'In Progress', 'Submitted', 'Graded', 'Completed', 'In Review'];
+const PX_LEVEL_OPTIONS = ['Easy', 'Medium', 'Hard'];
+
+window.addEventListener('DOMContentLoaded', async () => {
+  applyFontSize();
+  restorePanelSizes();
+  setupResizers();
+
+  await loadConversations();
+  await loadFiles();
+  await loadMemory();
+  await initTheme();
+  await initAutoMemoryToggle();
+  await initTrackerToggle();
+  await initDailyBriefToggle();
+  await maybeAutoShowDailyBrief();
+
+  const convs = await fetchJSON('/api/conversations');
+  if (convs.length === 0) { await startNewChat(); } else { selectConversation(convs[0].id, convs[0].title); }
+});
+
+async function fetchJSON(url, opts = {}) {
+  const r = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  return r.json();
+}
+function toast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'show ' + type;
+  setTimeout(() => { t.className = ''; }, 2800);
+}
+function fillInput(text) {
+  const inp = document.getElementById('msg-input');
+  inp.value = text; inp.focus(); autoResize(inp); updateCounts();
+}
+function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 160) + 'px'; }
+function scrollToBottom(id) { const m = document.getElementById(id || 'messages'); m.scrollTop = m.scrollHeight; }
+function hideWelcome() { const w = document.getElementById('welcome'); if (w) w.remove(); }
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function formatTimestamp(iso) { try { return new Date(iso).toLocaleString(); } catch (e) { return iso; } }
+
+function updateCounts() {
+  const text = document.getElementById('msg-input').value.trim();
+  const words = text ? text.split(/\s+/).length : 0;
+  const chars = text.length;
+  const tokens = Math.round(chars / 4);
+  document.getElementById('word-counter').textContent = `${words} word${words === 1 ? '' : 's'}`;
+  document.getElementById('char-counter').textContent = `${chars} chars`;
+  document.getElementById('token-counter').textContent = `~${tokens} tokens`;
+}
+
+function restorePanelSizes() {
+  const w = localStorage.getItem('nexus_sidebar_width'); if (w) document.getElementById('sidebar').style.width = w + 'px';
+  const h = localStorage.getItem('nexus_topbar_height');
+  if (h) {
+    const topbar = document.getElementById('topbar');
+    topbar.style.height = h + 'px';
+    topbar.style.setProperty('--topbar-h', h + 'px');
+  }
+}
+function setupResizers() {
+let rs=false, rt=false, rtStartY=0, rtStartH=0;
+  document.getElementById('sidebar-resizer').addEventListener('mousedown', () => { rs=true; document.body.style.cursor='col-resize'; });
+  document.getElementById('topbar-resizer').addEventListener('mousedown', (e) => {
+    rt=true;
+    rtStartY=e.clientY;
+    rtStartH=document.getElementById('topbar').offsetHeight;
+    document.body.style.cursor='row-resize';
+  });
+  document.addEventListener('mousemove', (e) => {
+    if (rs) { const w=Math.min(480,Math.max(180,e.clientX)); document.getElementById('sidebar').style.width=w+'px'; localStorage.setItem('nexus_sidebar_width', w); }
+    if (rt) {
+      const h=Math.min(90,Math.max(36,rtStartH+(e.clientY-rtStartY)));
+      const topbar = document.getElementById('topbar');
+      topbar.style.height=h+'px';
+      topbar.style.setProperty('--topbar-h', h + 'px');
+      localStorage.setItem('nexus_topbar_height', h);
+    }
+  });
+  document.addEventListener('mouseup', () => { rs=false; rt=false; document.body.style.cursor=''; });
+}
+
+function applyFontSize() {
+  document.documentElement.style.setProperty('--chat-font-size', chatFontSize + 'px');
+  const d = document.getElementById('font-size-display'); if (d) d.textContent = chatFontSize + 'px';
+}
+document.getElementById('font-inc-btn').addEventListener('click', () => { chatFontSize=Math.min(24,chatFontSize+1); localStorage.setItem('nexus_font_size',chatFontSize); applyFontSize(); });
+document.getElementById('font-dec-btn').addEventListener('click', () => { chatFontSize=Math.max(11,chatFontSize-1); localStorage.setItem('nexus_font_size',chatFontSize); applyFontSize(); });
+
+function inlineMd(text) {
+  return text.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>').replace(/`([^`]+)`/g,'<code class="md-code">$1</code>');
+}
+function renderMarkdown(raw) {
+  const escaped = escHtml(raw);
+  const lines = escaped.split('\n');
+  let html=''; let inList=false;
+  for (const line of lines) {
+    const m = line.match(/^[-*]\s+(.*)/);
+    if (m) { if (!inList) { html += '<ul>'; inList = true; } html += `<li>${inlineMd(m[1])}</li>`; continue; }
+    if (inList) { html += '</ul>'; inList = false; }
+    if (/^### /.test(line)) html += `<h3>${inlineMd(line.slice(4))}</h3>`;
+    else if (/^## /.test(line)) html += `<h2>${inlineMd(line.slice(3))}</h2>`;
+    else if (/^# /.test(line)) html += `<h1 style="font-size:1.15em">${inlineMd(line.slice(2))}</h1>`;
+    else if (line.trim()==='') html += '<br>';
+    else html += `<p class="md-p">${inlineMd(line)}</p>`;
+  }
+  if (inList) html += '</ul>';
+  return html;
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+document.getElementById('settings-btn').addEventListener('click', async () => {
+  openModal('settings-modal');
+  const usage = await fetchJSON('/api/usage');
+  document.getElementById('usage-display').textContent = `$${usage.estimated_cost.toFixed(4)} (${usage.input_tokens + usage.output_tokens} tokens)`;
+});
+document.getElementById('px-btn').addEventListener('click', () => { openModal('px-modal'); loadPXClasses(); });
+document.getElementById('px-inprogress-btn').addEventListener('click', () => openPXStatusView('In Progress', '📋 To-Do — In Progress', false));
+document.getElementById('px-inreview-btn').addEventListener('click', () => openPXStatusView('In Review', '⚠ In Review / Warnings', true));
+document.getElementById('analytics-btn').addEventListener('click', () => { openModal('analytics-modal'); loadAnalyticsClasses(); });
+document.getElementById('link-center-btn').addEventListener('click', () => { openModal('links-modal'); loadLinks(); });
+document.getElementById('schedule-btn').addEventListener('click', () => { openModal('schedule-modal'); loadSchedule(); });
+document.getElementById('exam-btn').addEventListener('click', () => { openModal('exam-modal'); loadExams(); startExamInterval(); });
+document.getElementById('spanish-btn').addEventListener('click', () => { openModal('spanish-modal'); loadSpanishConversations(); });
+document.getElementById('coffee-btn').addEventListener('click', () => showDailyBrief(true));
+
+document.querySelectorAll('.modal-close').forEach(btn => btn.addEventListener('click', () => {
+  closeModal(btn.dataset.modal);
+  if (btn.dataset.modal === 'exam-modal' && examInterval) { clearInterval(examInterval); examInterval = null; }
+}));
+document.querySelectorAll('.modal-overlay').forEach(overlay => overlay.addEventListener('click', (e) => {
+  if (e.target === overlay) {
+    overlay.classList.remove('open');
+    if (overlay.id === 'exam-modal' && examInterval) { clearInterval(examInterval); examInterval = null; }
+  }
+}));
+
+async function initTheme() {
+  const s = await fetchJSON('/api/settings');
+  if (s.theme === 'light') { document.body.classList.add('light-theme'); document.getElementById('theme-toggle-btn').textContent = '☀ Light'; }
+  document.getElementById('rag-toggle-btn').textContent = s.rag_enabled === 'on' ? 'ON' : 'OFF';
+  document.getElementById('rag-toggle-btn').classList.toggle('on', s.rag_enabled === 'on');
+}
+document.getElementById('theme-toggle-btn').addEventListener('click', async () => {
+  const isLight = document.body.classList.toggle('light-theme');
+  document.getElementById('theme-toggle-btn').textContent = isLight ? '☀ Light' : '🌙 Dark';
+  await fetchJSON('/api/settings', { method:'POST', body: JSON.stringify({ key:'theme', value: isLight ? 'light':'dark' }) });
+});
+document.getElementById('rag-toggle-btn').addEventListener('click', async () => {
+  const btn = document.getElementById('rag-toggle-btn');
+  const v = btn.textContent === 'ON' ? 'off' : 'on';
+  await fetchJSON('/api/settings', { method:'POST', body: JSON.stringify({ key:'rag_enabled', value:v }) });
+  btn.textContent = v === 'on' ? 'ON':'OFF'; btn.classList.toggle('on', v==='on');
+  toast(`Smart File Search turned ${v}`, 'success');
+});
+
+async function initAutoMemoryToggle() {
+  const s = await fetchJSON('/api/settings');
+  const btn = document.getElementById('auto-memory-btn');
+  btn.textContent = s.auto_memory === 'on' ? 'ON':'OFF'; btn.classList.toggle('on', s.auto_memory==='on');
+}
+document.getElementById('auto-memory-btn').addEventListener('click', async () => {
+  const btn = document.getElementById('auto-memory-btn');
+  const v = btn.textContent === 'ON' ? 'off' : 'on';
+  await fetchJSON('/api/settings', { method:'POST', body: JSON.stringify({ key:'auto_memory', value:v }) });
+  btn.textContent = v==='on'?'ON':'OFF'; btn.classList.toggle('on', v==='on');
+  toast(`Auto-memory turned ${v}`, 'success');
+});
+
+async function initTrackerToggle() {
+  const s = await fetchJSON('/api/settings');
+  const btn = document.getElementById('tracker-access-btn');
+  btn.textContent = s.tracker_access === 'on' ? 'ON':'OFF'; btn.classList.toggle('on', s.tracker_access==='on');
+}
+document.getElementById('tracker-access-btn').addEventListener('click', async () => {
+  const btn = document.getElementById('tracker-access-btn');
+  const v = btn.textContent === 'ON' ? 'off' : 'on';
+  await fetchJSON('/api/settings', { method:'POST', body: JSON.stringify({ key:'tracker_access', value:v }) });
+  btn.textContent = v==='on'?'ON':'OFF'; btn.classList.toggle('on', v==='on');
+  toast(`Grade tracker access turned ${v}`, 'success');
+});
+
+async function initDailyBriefToggle() {
+  const s = await fetchJSON('/api/settings');
+  const btn = document.getElementById('daily-brief-toggle-btn');
+  btn.textContent = s.daily_brief_enabled === 'on' ? 'ON':'OFF'; btn.classList.toggle('on', s.daily_brief_enabled==='on');
+}
+document.getElementById('daily-brief-toggle-btn').addEventListener('click', async () => {
+  const btn = document.getElementById('daily-brief-toggle-btn');
+  const v = btn.textContent === 'ON' ? 'off' : 'on';
+  await fetchJSON('/api/settings', { method:'POST', body: JSON.stringify({ key:'daily_brief_enabled', value:v }) });
+  btn.textContent = v==='on'?'ON':'OFF'; btn.classList.toggle('on', v==='on');
+  toast(`Daily brief auto-popup turned ${v}`, 'success');
+});
+
+async function exportPDF(content, title) {
+  try {
+    const r = await fetch('/api/export-pdf', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({title, content}) });
+    if (!r.ok) { toast('PDF export failed', 'error'); return; }
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = (title.replace(/[^a-z0-9 _-]/gi,'').slice(0,50)||'export') + '.pdf';
+    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    toast('PDF downloaded', 'success');
+  } catch (e) { toast('PDF export failed', 'error'); }
+}
+
+function convItemHTML(c) {
+  return `
+    <div class="conv-item ${c.id === currentConvId ? 'active' : ''}"
+         draggable="true"
+         ondragstart="event.dataTransfer.setData('text/plain', '${c.id}')"
+         ondragover="event.preventDefault()"
+         ondrop="handleDropOnConv(event, ${c.id})"
+         onclick="selectConversation(${c.id}, '${escHtml(c.title)}')"
+         id="conv-${c.id}">
+      <span class="conv-title">${escHtml(c.title)}</span>
+      <button class="conv-delete" onclick="renameConv(event, ${c.id})" title="Rename" style="color:var(--cyan)">✎</button>
+      <button class="conv-delete" onclick="deleteConv(event, ${c.id})" title="Delete">✕</button>
+    </div>`;
+}
+
+// NEW (5.6): drag a chat onto another chat to reorder them
+async function handleDropOnConv(event, targetId) {
+  event.preventDefault();
+  event.stopPropagation();
+  if (event.dataTransfer.getData('application/x-project')) return;
+  const convId = event.dataTransfer.getData('text/plain');
+  if (!convId || String(convId) === String(targetId)) return;
+  await fetchJSON(`/api/conversations/${convId}/reorder`, { method:'POST', body: JSON.stringify({ target_id: targetId }) });
+  await loadConversations();
+  toast('Chat reordered');
+}
+
+function toggleCollapse(headerSpan) {
+  const group = headerSpan.closest('.project-group');
+  const convsDiv = group.querySelector('.project-convs');
+  const isHidden = convsDiv.style.display === 'none';
+  convsDiv.style.display = isHidden ? '' : 'none';
+  const chevron = headerSpan.querySelector('.chevron');
+  if (chevron) chevron.textContent = isHidden ? '▾' : '▸';
+}
+
+async function loadConversations() {
+  const [convs, projects] = await Promise.all([fetchJSON('/api/conversations'), fetchJSON('/api/projects')]);
+  const list = document.getElementById('conv-list');
+  if (convs.length === 0 && projects.length === 0) { list.innerHTML = '<div class="empty-state">No chats yet.<br>Start a new one!</div>'; return; }
+  let html = '';
+  projects.forEach(p => {
+    const pc = convs.filter(c => c.project_id === p.id);
+    html += `
+      <div class="project-group" id="project-${p.id}"
+           ondragover="event.preventDefault(); this.classList.add('drag-over')"
+           ondragleave="this.classList.remove('drag-over')"
+           ondrop="handleDropOnProject(event, ${p.id})">
+        <div class="project-header" draggable="true" ondragstart="event.dataTransfer.setData('application/x-project', '${p.id}')">
+          <span style="cursor:pointer;" onclick="toggleCollapse(this)"><span class="chevron">▾</span>  ${escHtml(p.name)}</span>
+          <span class="ph-actions"><button class="ph-btn danger" onclick="deleteProject(event, ${p.id})" title="Delete project">✕</button></span>
+        </div>
+        <div class="project-convs">${pc.map(convItemHTML).join('') || '<div class="empty-state" style="padding:8px;font-size:11px;">Drag chats here</div>'}</div>
+      </div>`;
+  });
+  const unsorted = convs.filter(c => !c.project_id);
+  html += `
+    <div class="project-group"
+         ondragover="event.preventDefault(); this.classList.add('drag-over')"
+         ondragleave="this.classList.remove('drag-over')"
+         ondrop="handleDropOnProject(event, null)">
+      <div class="project-header"><span style="cursor:pointer;" onclick="toggleCollapse(this)"><span class="chevron">▾</span> Chats</span></div>
+      <div class="project-convs">${unsorted.map(convItemHTML).join('') || '<div class="empty-state" style="padding:8px;font-size:11px;">No unsorted chats</div>'}</div>
+    </div>`;
+  list.innerHTML = html;
+}
+
+async function handleDropOnProject(event, projectId) {
+  event.preventDefault();
+  event.currentTarget.classList.remove('drag-over');
+  const draggedProj = event.dataTransfer.getData('application/x-project');
+  if (draggedProj && projectId) {
+    if (String(draggedProj) !== String(projectId)) {
+      await fetchJSON(`/api/projects/${draggedProj}/reorder`, { method:'POST', body: JSON.stringify({ target_id: projectId }) });
+      await loadConversations(); toast('Project reordered');
+    }
+    return;
+  }
+  const convId = event.dataTransfer.getData('text/plain');
+  if (!convId) return;
+  await fetchJSON(`/api/conversations/${convId}/project`, { method:'POST', body: JSON.stringify({ project_id: projectId }) });
+  await loadConversations(); toast('Chat moved');
+}
+
+document.getElementById('new-project-btn').addEventListener('click', async () => {
+  const name = prompt('Project name (e.g. AP Chemistry):');
+  if (!name || !name.trim()) return;
+  await fetchJSON('/api/projects', { method:'POST', body: JSON.stringify({ name: name.trim() }) });
+  await loadConversations(); toast('Project created', 'success');
+});
+async function deleteProject(event, id) {
+  event.stopPropagation();
+  if (!confirm('Delete this project? Chats inside become unsorted, not deleted.')) return;
+  await fetchJSON(`/api/projects/${id}`, { method:'DELETE' });
+  await loadConversations(); toast('Project deleted');
+}
+async function renameConv(event, id) {
+  event.stopPropagation();
+  const newTitle = prompt("Rename chat:");
+  if (!newTitle || !newTitle.trim()) return;
+  await fetchJSON(`/api/conversations/${id}/rename`, { method:'POST', body: JSON.stringify({ title: newTitle.trim() }) });
+  await loadConversations();
+  if (currentConvId === id) document.getElementById('chat-title').textContent = newTitle.trim();
+  toast('Chat renamed', 'success');
+}
+
+function welcomeHTML() {
+  return `<div id="welcome"><div class="welcome-logo">⚡</div><h1>Hey, I'm <span>Nexus 5.6</span></h1>
+    <p>I am the smartest and quickest AI out there</p>
+    <p>I am Your personal AI study assistant. Ask me anything, upload your notes, or let me search the web.</p>
+    <div class="welcome-chips">
+      <div class="chip" onclick="fillInput('Explain photosynthesis simply')"> Explain photosynthesis</div>
+      <div class="chip" onclick="fillInput('Help me outline an essay on the French Revolution')">️ Essay outline</div>
+      <div class="chip" onclick="fillInput('What are the quadratic formula steps?')"> Quadratic formula</div>
+      <div class="chip" onclick="fillInput('Summarize my uploaded notes')"> Summarize my notes</div>
+      <div class="chip" onclick="fillInput('What is the latest news on AI?')"> Search the web</div>
+      <div class="chip" onclick="fillInput('Make me 5 flashcards for mitosis')"> Flashcards</div>
+    </div></div>`;
+}
+
+async function startNewChat() {
+  const res = await fetchJSON('/api/conversations', { method:'POST', body: JSON.stringify({ title:'New Chat' }) });
+  currentConvId = res.id;
+  await loadConversations();
+  document.getElementById('messages').innerHTML = welcomeHTML();
+  document.getElementById('chat-title').textContent = 'New Chat';
+  clearAttachment();
+}
+
+async function selectConversation(id, title) {
+  currentConvId = id;
+  document.getElementById('chat-title').textContent = title;
+  document.querySelectorAll('.conv-item').forEach(el => el.classList.remove('active'));
+  const el = document.getElementById('conv-' + id); if (el) el.classList.add('active');
+  const msgs = await fetchJSON(`/api/conversations/${id}/messages`);
+  const container = document.getElementById('messages');
+  container.innerHTML = '';
+  if (msgs.length === 0) {
+    container.innerHTML = `<div id="welcome"><div class="welcome-logo">⚡</div><h1>Hey, I'm <span>Nexus 5.6</span></h1><p>Start a conversation below.</p></div>`;
+  } else { msgs.forEach(m => appendMessage(m.role, m.content, m.id, m.created)); }
+  scrollToBottom('messages');
+}
+
+async function deleteConv(event, id) {
+  event.stopPropagation();
+  await fetchJSON(`/api/conversations/${id}`, { method:'DELETE' });
+  if (currentConvId === id) {
+    const convs = await fetchJSON('/api/conversations');
+    if (convs.length > 0) selectConversation(convs[0].id, convs[0].title); else await startNewChat();
+  }
+  await loadConversations(); toast('Chat deleted');
+}
+
+function appendMessage(role, content, messageId, createdAt) {
+  const container = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  if (messageId) div.dataset.msgId = messageId;
+  if (createdAt) div.dataset.created = createdAt;
+  const bubbleHTML = role === 'assistant' ? renderMarkdown(content) : escHtml(content);
+  div.innerHTML = `
+    <div class="msg-avatar">${role === 'user' ? '👤' : '⚡'}</div>
+    <div class="msg-body">
+      <div class="msg-role">${role === 'user' ? 'Nikhil Jain' : 'Nexus 5.6'}</div>
+      <div class="msg-bubble ${role === 'assistant' ? 'md-content' : ''}">${bubbleHTML}</div>
+      <div class="msg-actions">
+        ${role === 'assistant' ? '<button class="pdf-export-btn">⬇ PDF</button>' : ''}
+        ${role === 'user' && messageId ? '<button class="msg-edit-btn">✎ Edit</button>' : ''}
+      </div>
+    </div>`;
+  container.appendChild(div);
+  div.querySelector('.msg-bubble').addEventListener('contextmenu', (e) => { e.preventDefault(); toast(div.dataset.created ? formatTimestamp(div.dataset.created) : 'No timestamp available'); });
+  if (role === 'assistant') div.querySelector('.pdf-export-btn').addEventListener('click', () => exportPDF(content, 'Nexus 5.6 Response'));
+  if (role === 'user' && messageId) div.querySelector('.msg-edit-btn').addEventListener('click', () => startEditMessage(div, messageId, content));
+  scrollToBottom('messages');
+  return div;
+}
+
+function startEditMessage(messageDiv, messageId, currentText) {
+  const bubble = messageDiv.querySelector('.msg-bubble');
+  const original = bubble.innerHTML;
+  bubble.innerHTML = `<textarea class="edit-textarea">${escHtml(currentText)}</textarea>
+    <div class="edit-actions"><button class="edit-cancel-btn">Cancel</button><button class="edit-save-btn">Save &amp; Resend</button></div>`;
+  const ta = bubble.querySelector('.edit-textarea'); ta.focus();
+  bubble.querySelector('.edit-cancel-btn').addEventListener('click', () => { bubble.innerHTML = original; });
+  bubble.querySelector('.edit-save-btn').addEventListener('click', async () => {
+    const newText = ta.value.trim(); if (!newText) return;
+    await fetchJSON(`/api/messages/${messageId}/edit-resend`, { method:'POST', body: JSON.stringify({ conversation_id: currentConvId, message: newText }) });
+    await selectConversation(currentConvId, document.getElementById('chat-title').textContent);
+    document.getElementById('msg-input').value = newText; updateCounts();
+    await sendMessage();
+  });
+}
+
+function showTyping(containerId='messages', role='assistant', label='Nexus 5.6') {
+  const container = document.getElementById(containerId);
+  const div = document.createElement('div');
+  div.className = 'msg assistant'; div.id = containerId + '-typing-indicator';
+  div.innerHTML = `<div class="msg-avatar">⚡</div><div class="msg-body"><div class="msg-role">${label}</div>
+    <div class="typing-bubble"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>`;
+  container.appendChild(div); scrollToBottom(containerId);
+}
+function removeTyping(containerId='messages') { const t = document.getElementById(containerId + '-typing-indicator'); if (t) t.remove(); }
+
+async function sendMessage() {
+  if (isLoading) return;
+  const inp = document.getElementById('msg-input');
+  const text = inp.value.trim();
+  if (!text) return;
+  if (!currentConvId) { toast('Start a new chat first', 'error'); return; }
+  hideWelcome(); isLoading = true;
+  document.getElementById('send-btn').disabled = true;
+  inp.value = ''; inp.style.height = 'auto'; updateCounts();
+  const userDiv = appendMessage('user', text, null, new Date().toISOString());
+  showTyping();
+  try {
+    const body = { conversation_id: currentConvId, message: text, mode: 'main' };
+    if (attachedFileId) body.file_id = attachedFileId;
+    const res = await fetchJSON('/api/chat', { method:'POST', body: JSON.stringify(body) });
+    removeTyping();
+    if (res.error) { toast('Error: ' + res.error, 'error'); }
+    else {
+      if (res.user_message_id) {
+        userDiv.dataset.msgId = res.user_message_id;
+        const actions = userDiv.querySelector('.msg-actions');
+        actions.innerHTML = '<button class="msg-edit-btn">✎ Edit</button>';
+        actions.querySelector('.msg-edit-btn').addEventListener('click', () => startEditMessage(userDiv, res.user_message_id, text));
+      }
+      appendMessage('assistant', res.reply, res.assistant_message_id, new Date().toISOString());
+      await loadConversations(); await loadMemory();
+    }
+  } catch (e) { removeTyping(); toast('Network error — is the server running?', 'error'); }
+  isLoading = false; document.getElementById('send-btn').disabled = false; inp.focus();
+}
+
+document.getElementById('file-input').addEventListener('change', async function () {
+  const file = this.files[0]; if (!file) return;
+  const formData = new FormData(); formData.append('file', file);
+  toast('Uploading…');
+  try {
+    const r = await fetch('/api/upload', { method:'POST', body: formData });
+    const res = await r.json();
+    if (res.error) { toast(res.error, 'error'); return; }
+    toast(`✓ Uploaded: ${res.filename}`, 'success');
+    await loadFiles();
+  } catch (e) { toast('Upload failed', 'error'); }
+  this.value = '';
+});
+
+function fileItemHTML(f) {
+  return `<div class="sidebar-item" draggable="true" ondragstart="event.dataTransfer.setData('text/x-file', '${f.id}')">
+    <span>${f.file_type === 'image' ? '🖼' : '📄'}</span>
+    <span class="item-name" title="${escHtml(f.filename)}">${escHtml(f.filename)}</span>
+    <button class="item-delete" onclick="renameFile(${f.id})" title="Rename" style="color:var(--cyan)">✎</button>
+    <button class="item-delete" onclick="deleteFile(${f.id})">✕</button>
+  </div>`;
+}
+
+async function loadFiles() {
+  const [files, categories] = await Promise.all([fetchJSON('/api/files'), fetchJSON('/api/file-categories')]);
+  const list = document.getElementById('file-list');
+  const dropdown = document.getElementById('attach-dropdown');
+  if (files.length === 0 && categories.length === 0) {
+    list.innerHTML = '<div class="empty-state">No files uploaded yet.</div>';
+  } else {
+    let html = '';
+    categories.forEach(cat => {
+      const catFiles = files.filter(f => f.category_id === cat.id);
+      html += `
+        <div class="project-group" id="filecat-${cat.id}"
+             ondragover="event.preventDefault(); this.classList.add('drag-over')"
+             ondragleave="this.classList.remove('drag-over')"
+             ondrop="handleDropOnFileCategory(event, ${cat.id})">
+          <div class="project-header">
+            <span style="cursor:pointer;" onclick="toggleCollapse(this)"><span class="chevron">▾</span>  ${escHtml(cat.name)}</span>
+            <span class="ph-actions">
+              <button class="ph-btn edit" onclick="renameFileCategory(event, ${cat.id})" title="Rename">✎</button>
+              <button class="ph-btn danger" onclick="deleteFileCategory(event, ${cat.id})" title="Delete">✕</button>
+            </span>
+          </div>
+          <div class="project-convs">${catFiles.map(fileItemHTML).join('') || '<div class="empty-state" style="padding:8px;font-size:11px;">Drag files here</div>'}</div>
+        </div>`;
+    });
+    const uncategorized = files.filter(f => !f.category_id);
+    html += `
+      <div class="project-group"
+           ondragover="event.preventDefault(); this.classList.add('drag-over')"
+           ondragleave="this.classList.remove('drag-over')"
+           ondrop="handleDropOnFileCategory(event, null)">
+        <div class="project-header"><span style="cursor:pointer;" onclick="toggleCollapse(this)"><span class="chevron">▾</span> 📄 Uncategorized</span></div>
+        <div class="project-convs">${uncategorized.map(fileItemHTML).join('') || '<div class="empty-state" style="padding:8px;font-size:11px;">No files</div>'}</div>
+      </div>`;
+    list.innerHTML = html;
+  }
+  if (files.length === 0) {
+    dropdown.innerHTML = '<div class="attach-option" style="color:var(--text-muted)">No files — upload one first</div>';
+  } else {
+    dropdown.innerHTML = '<div class="attach-option" onclick="clearAttachment()">✕ No file</div>' +
+      files.map(f => `<div class="attach-option ${attachedFileId === f.id ? 'selected' : ''}" onclick="attachFile(${f.id}, '${escHtml(f.filename)}')">${f.file_type === 'image' ? '🖼' : '📄'} ${escHtml(f.filename)}</div>`).join('');
+  }
+}
+
+async function handleDropOnFileCategory(event, categoryId) {
+  event.preventDefault(); event.currentTarget.classList.remove('drag-over');
+  const fileId = event.dataTransfer.getData('text/x-file'); if (!fileId) return;
+  await fetchJSON(`/api/files/${fileId}/category`, { method:'POST', body: JSON.stringify({ category_id: categoryId }) });
+  await loadFiles(); toast('File moved');
+}
+document.getElementById('new-file-category-btn').addEventListener('click', async () => {
+  const name = prompt('Category name (e.g. Biology):'); if (!name || !name.trim()) return;
+  await fetchJSON('/api/file-categories', { method:'POST', body: JSON.stringify({ name: name.trim() }) });
+  await loadFiles(); toast('Category created', 'success');
+});
+async function renameFileCategory(event, id) {
+  event.stopPropagation();
+  const name = prompt('New category name:'); if (!name || !name.trim()) return;
+  await fetchJSON(`/api/file-categories/${id}`, { method:'PUT', body: JSON.stringify({ name: name.trim() }) });
+  await loadFiles(); toast('Category renamed', 'success');
+}
+async function deleteFileCategory(event, id) {
+  event.stopPropagation();
+  if (!confirm('Delete this category? Files move to Uncategorized.')) return;
+  await fetchJSON(`/api/file-categories/${id}`, { method:'DELETE' });
+  await loadFiles(); toast('Category deleted');
+}
+async function renameFile(id) {
+  const name = prompt('New file name:'); if (!name || !name.trim()) return;
+  await fetchJSON(`/api/files/${id}/rename`, { method:'PUT', body: JSON.stringify({ filename: name.trim() }) });
+  await loadFiles(); toast('File renamed', 'success');
+}
+async function deleteFile(id) {
+  await fetchJSON(`/api/files/${id}`, { method:'DELETE' });
+  if (attachedFileId === id) clearAttachment();
+  await loadFiles(); toast('File deleted');
+}
+document.getElementById('attach-btn').addEventListener('click', (e) => { e.stopPropagation(); document.getElementById('attach-dropdown').classList.toggle('open'); });
+document.addEventListener('click', () => document.getElementById('attach-dropdown').classList.remove('open'));
+function attachFile(id, name) {
+  attachedFileId = id;
+  document.getElementById('attached-name').textContent = name;
+  document.getElementById('attached-indicator').classList.add('visible');
+  document.getElementById('attach-dropdown').classList.remove('open');
+}
+function clearAttachment() {
+  attachedFileId = null;
+  document.getElementById('attached-indicator').classList.remove('visible');
+  document.getElementById('attach-dropdown').classList.remove('open');
+}
+document.getElementById('clear-attach').addEventListener('click', clearAttachment);
+
+async function loadMemory() {
+  const notes = await fetchJSON('/api/memory');
+  const list = document.getElementById('memory-list');
+  if (notes.length === 0) { list.innerHTML = '<div class="empty-state">No memory notes.<br>Add facts about yourself!</div>'; return; }
+  list.innerHTML = notes.map(n => `
+    <div class="sidebar-item">
+      <span>🧠</span>
+      <span class="item-name" title="${escHtml(n.note)}">${escHtml(n.note)}</span>
+      <button class="item-delete" onclick="renameMemory(${n.id}, '${escHtml(n.note).replace(/'/g,"\\'")}')" title="Edit" style="color:var(--cyan)">✎</button>
+      <button class="item-delete" onclick="deleteMemory(${n.id})">✕</button>
+    </div>`).join('');
+}
+async function renameMemory(id, currentNote) {
+  const note = prompt('Edit memory note:', currentNote);
+  if (note === null || !note.trim()) return;
+  await fetchJSON(`/api/memory/${id}`, { method:'PUT', body: JSON.stringify({ note: note.trim() }) });
+  await loadMemory(); toast('Memory updated', 'success');
+}
+document.getElementById('memory-save-btn').addEventListener('click', async () => {
+  const inp = document.getElementById('memory-input'); const note = inp.value.trim(); if (!note) return;
+  await fetchJSON('/api/memory', { method:'POST', body: JSON.stringify({ note }) });
+  inp.value = ''; await loadMemory(); toast('Memory saved ✓', 'success');
+});
+document.getElementById('memory-input').addEventListener('keydown', (e) => { if (e.key==='Enter') document.getElementById('memory-save-btn').click(); });
+async function deleteMemory(id) { await fetchJSON(`/api/memory/${id}`, { method:'DELETE' }); await loadMemory(); toast('Memory removed'); }
+
+function pxStatusClass(value) { return 'px-status-' + String(value).replace(/\s+/g,'-'); }
+function pxLevelClass(value) { return 'px-level-' + String(value).replace(/\s+/g,'-'); }
+function pxSelectCell(id, field, options, current) {
+  const cls = field === 'status' ? pxStatusClass(current) : (field === 'level' ? pxLevelClass(current) : '');
+  return `<select class="px-editable ${cls}" data-id="${id}" data-field="${field}">${options.map(o => `<option ${o===current?'selected':''}>${o}</option>`).join('')}</select>`;
+}
+function pxDateCell(id, field, value) { return `<input type="date" class="px-editable" data-id="${id}" data-field="${field}" value="${value||''}">`; }
+
+async function loadPXClasses() {
+  const classes = await fetchJSON('/api/px/classes');
+  const tabsEl = document.getElementById('px-tabs');
+  if (classes.length === 0) {
+    tabsEl.innerHTML = '<span class="empty-state" style="padding:6px;">No classes yet — add one below</span>';
+    document.getElementById('px-table-wrapper').innerHTML = '';
+    pxCurrentClassId = null; return;
+  }
+  if (!pxCurrentClassId || !classes.find(c => c.id === pxCurrentClassId)) pxCurrentClassId = classes[0].id;
+  tabsEl.innerHTML = classes.map(c => `
+    <div class="px-tab ${c.id === pxCurrentClassId ? 'active' : ''}" onclick="selectPXClass(${c.id})">
+      <span>${escHtml(c.name)}</span><span class="px-tab-delete" onclick="deletePXClass(event, ${c.id})">✕</span>
+    </div>`).join('');
+  await loadPXAssignments();
+}
+function selectPXClass(id) { pxCurrentClassId = id; loadPXClasses(); }
+document.getElementById('px-new-class-btn').addEventListener('click', async () => {
+  const name = prompt('Class name (e.g. AP Biology):'); if (!name || !name.trim()) return;
+  const res = await fetchJSON('/api/px/classes', { method:'POST', body: JSON.stringify({ name: name.trim() }) });
+  pxCurrentClassId = res.id; await loadPXClasses();
+});
+async function deletePXClass(event, id) {
+  event.stopPropagation();
+  if (!confirm('Delete this class tab and all its assignments?')) return;
+  await fetchJSON(`/api/px/classes/${id}`, { method:'DELETE' });
+  pxCurrentClassId = null; await loadPXClasses();
+}
+
+document.getElementById('px-show-all-btn').addEventListener('click', () => {
+  pxShowAll = !pxShowAll;
+  document.getElementById('px-show-all-btn').textContent = pxShowAll ? 'Show Grouped' : 'Show All';
+  loadPXAssignments();
+});
+document.getElementById('px-new-category-btn').addEventListener('click', async () => {
+  if (!pxCurrentClassId) { toast('Pick a class tab first', 'error'); return; }
+  const name = prompt('Category name (e.g. Quizzes, Tests, Homework):'); if (!name || !name.trim()) return;
+  await fetchJSON(`/api/px/classes/${pxCurrentClassId}/categories`, { method:'POST', body: JSON.stringify({ name: name.trim(), weight_percent: 0 }) });
+  await loadPXAssignments(); toast('Category added', 'success');
+});
+async function deletePXCategory(id) {
+  if (!confirm('Delete this category? Its assignments become uncategorized.')) return;
+  await fetchJSON(`/api/px/categories/${id}`, { method:'DELETE' });
+  await loadPXAssignments(); toast('Category deleted');
+}
+
+document.getElementById('px-search-input').addEventListener('input', (e) => { pxSearchTerm = e.target.value.toLowerCase(); applySearchFilter(); });
+function applySearchFilter() {
+  document.querySelectorAll('#px-table-wrapper tr[data-id]').forEach(row => {
+    const nameInput = row.querySelector('[data-field="name"]');
+    const name = nameInput ? nameInput.value.toLowerCase() : '';
+    row.style.display = (!pxSearchTerm || name.includes(pxSearchTerm)) ? '' : 'none';
+  });
+}
+
+async function loadPXAssignments() {
+  const wrapper = document.getElementById('px-table-wrapper');
+  if (!pxCurrentClassId) { wrapper.innerHTML = ''; return; }
+  if (pxShowAll) {
+    const rows = await fetchJSON(`/api/px/classes/${pxCurrentClassId}/assignments`);
+    wrapper.innerHTML = flatTableHTML(rows);
+  } else {
+    const categories = await fetchJSON(`/api/px/classes/${pxCurrentClassId}/categories`);
+    let html = '';
+    for (const cat of categories) {
+      const rows = await fetchJSON(`/api/px/categories/${cat.id}/assignments`);
+      html += categoryBoxHTML(cat, rows);
+    }
+    const allRows = await fetchJSON(`/api/px/classes/${pxCurrentClassId}/assignments`);
+    const uncatRows = allRows.filter(a => !a.category_id);
+    html += categoryBoxHTML({ id: null, name: 'Uncategorized', weight_percent: null }, uncatRows);
+    wrapper.innerHTML = html || '<div class="empty-state">No assignments yet</div>';
+  }
+  wireUpEditableCells(wrapper);
+  applySearchFilter();
+}
+
+function flatTableHTML(rows) {
+  return `<table class="px-table">
+    <thead><tr><th>Assignment</th><th>Status</th><th>Handed Out</th><th>Due</th><th>Completed</th><th>Graded</th><th>Level</th><th>Grade</th><th>Notes</th><th></th></tr></thead>
+    <tbody>${rows.map(rowHTML).join('') || '<tr><td colspan="10" class="empty-state">No assignments yet</td></tr>'}</tbody></table>`;
+}
+function categoryBoxHTML(cat, rows) {
+  const weightDisplay = cat.id ? `<input class="px-weight-input" data-cat-id="${cat.id}" type="number" value="${cat.weight_percent||0}"> %` : '';
+  return `
+    <div class="px-cat-box">
+      <div class="px-cat-header">
+        <span>${escHtml(cat.name)}</span>
+        <span class="px-cat-weight">${weightDisplay}
+          ${cat.id ? `<button class="ph-btn danger" onclick="deletePXCategory(${cat.id})" title="Delete category">✕</button>` : ''}
+        </span>
+      </div>
+      <table class="px-table">
+        <thead><tr><th>Assignment</th><th>Status</th><th>Handed Out</th><th>Due</th><th>Completed</th><th>Graded</th><th>Level</th><th>Grade</th><th>Notes</th><th></th></tr></thead>
+        <tbody>${rows.map(rowHTML).join('') || '<tr><td colspan="10" class="empty-state">No assignments</td></tr>'}</tbody>
+      </table>
+    </div>`;
+}
+function rowHTML(a) {
+  return `<tr data-id="${a.id}">
+    <td><input class="px-editable" data-id="${a.id}" data-field="name" value="${escHtml(a.name)}" style="min-width:110px;"></td>
+    <td>${pxSelectCell(a.id, 'status', PX_STATUS_OPTIONS, a.status)}</td>
+    <td>${pxDateCell(a.id, 'date_handed_out', a.date_handed_out)}</td>
+    <td>${pxDateCell(a.id, 'date_due', a.date_due)}</td>
+    <td>${pxDateCell(a.id, 'date_completed', a.date_completed)}</td>
+    <td>${pxDateCell(a.id, 'date_graded', a.date_graded)}</td>
+    <td>${pxSelectCell(a.id, 'level', PX_LEVEL_OPTIONS, a.level)}</td>
+    <td><input class="px-editable" data-id="${a.id}" data-field="grade" value="${escHtml(a.grade||'')}" style="width:55px;"></td>
+    <td><input class="px-editable" data-id="${a.id}" data-field="notes" value="${escHtml(a.notes||'')}" style="min-width:90px;"></td>
+    <td><button class="px-row-delete" data-id="${a.id}">✕</button></td></tr>`;
+}
+function wireUpEditableCells(wrapper) {
+  wrapper.querySelectorAll('.px-editable').forEach(el => el.addEventListener('change', () => savePXField(el)));
+  wrapper.querySelectorAll('.px-row-delete').forEach(btn => btn.addEventListener('click', () => deletePXAssignment(btn.dataset.id)));
+  wrapper.querySelectorAll('.px-weight-input').forEach(el => el.addEventListener('change', async () => {
+    await fetchJSON(`/api/px/categories/${el.dataset.catId}`, { method:'PUT', body: JSON.stringify({ weight_percent: parseFloat(el.value)||0 }) });
+    toast('Weight saved', 'success');
+  }));
+}
+async function savePXField(el) {
+  const id = el.dataset.id, field = el.dataset.field;
+  await fetchJSON(`/api/px/assignments/${id}`, { method:'PUT', body: JSON.stringify({ [field]: el.value }) });
+  if (field === 'status') el.className = 'px-editable ' + pxStatusClass(el.value);
+  if (field === 'level') el.className = 'px-editable ' + pxLevelClass(el.value);
+  toast('Saved', 'success');
+}
+async function deletePXAssignment(id) { await fetchJSON(`/api/px/assignments/${id}`, { method:'DELETE' }); await loadPXAssignments(); toast('Assignment removed'); }
+document.getElementById('px-export-btn').addEventListener('click', () => { window.location.href = '/api/px/export'; });
+
+// Global add-assignment panel
+document.getElementById('px-global-add-btn').addEventListener('click', async () => {
+  const formEl = document.getElementById('px-global-add-form');
+  if (formEl.style.display === 'none') {
+    const classes = await fetchJSON('/api/px/classes');
+    document.getElementById('px-add-class-select').innerHTML = classes.map(c => `<option value="${c.id}">${escHtml(c.name)}</option>`).join('') || '<option value="">No classes yet</option>';
+    document.getElementById('px-global-status-input').innerHTML = PX_STATUS_OPTIONS.map(s => `<option>${s}</option>`).join('');
+    document.getElementById('px-global-level-input').innerHTML = PX_LEVEL_OPTIONS.map(l => `<option>${l}</option>`).join('');
+    await populateAddCategorySelect();
+    formEl.style.display = 'flex';
+  } else { formEl.style.display = 'none'; }
+});
+document.getElementById('px-add-class-select').addEventListener('change', populateAddCategorySelect);
+async function populateAddCategorySelect() {
+  const classId = document.getElementById('px-add-class-select').value;
+  if (!classId) { document.getElementById('px-add-category-select').innerHTML = '<option value="">Uncategorized</option>'; return; }
+  const cats = await fetchJSON(`/api/px/classes/${classId}/categories`);
+  document.getElementById('px-add-category-select').innerHTML = '<option value="">Uncategorized</option>' + cats.map(c => `<option value="${c.id}">${escHtml(c.name)}</option>`).join('');
+}
+document.getElementById('px-due-relative').addEventListener('change', (e) => {
+  const d = computeRelativeDate(e.target.value);
+  if (d) document.getElementById('px-global-due-input').value = d;
+});
+function computeRelativeDate(token) {
+  const d = new Date(); if (!token) return '';
+  if (token === 'today') return d.toISOString().split('T')[0];
+  if (token === 'tomorrow') { d.setDate(d.getDate()+1); return d.toISOString().split('T')[0]; }
+  const days = ['sun','mon','tue','wed','thu','fri','sat'];
+  const idx = days.indexOf(token); if (idx === -1) return '';
+  let diff = (idx - d.getDay() + 7) % 7; if (diff === 0) diff = 7;
+  d.setDate(d.getDate() + diff);
+  return d.toISOString().split('T')[0];
+}
+document.getElementById('px-global-add-row-btn').addEventListener('click', async () => {
+  const classId = document.getElementById('px-add-class-select').value;
+  const name = document.getElementById('px-global-name-input').value.trim();
+  if (!classId || !name) { toast('Pick a class and enter a name', 'error'); return; }
+  const data = {
+    name, category_id: document.getElementById('px-add-category-select').value || null,
+    status: document.getElementById('px-global-status-input').value,
+    level: document.getElementById('px-global-level-input').value,
+    date_due: document.getElementById('px-global-due-input').value,
+    date_completed: document.getElementById('px-global-completed-input').value
+  };
+  await fetchJSON(`/api/px/classes/${classId}/assignments`, { method:'POST', body: JSON.stringify(data) });
+  pxCurrentClassId = parseInt(classId);
+  await loadPXClasses();
+  document.getElementById('px-global-add-form').style.display = 'none';
+  document.getElementById('px-global-name-input').value = '';
+  toast('Assignment added', 'success');
+});
+
+// In Progress / In Review views (In Review also shows overdue-ungraded warnings below)
+async function openPXStatusView(status, title, includeOverdue) {
+  document.getElementById('px-status-modal-title').textContent = title;
+  openModal('px-status-modal');
+  const rows = await fetchJSON(`/api/px/by-status/${encodeURIComponent(status)}`);
+  const wrapper = document.getElementById('px-status-table-wrapper');
+  let html = `<div><div style="font-size:11px;color:var(--text-dim);margin-bottom:4px;">${escHtml(status)}</div>${statusTableHTML(rows)}</div>`;
+  if (includeOverdue) {
+    const overdue = await fetchJSON('/api/px/overdue');
+    html += `<div><div style="font-size:11px;color:var(--text-dim);margin:10px 0 4px;">⚠ Overdue &amp; Ungraded (7+ days past due)</div>${statusTableHTML(overdue)}</div>`;
+  }
+  wrapper.innerHTML = html;
+  wireUpEditableCells(wrapper);
+}
+function statusTableHTML(rows) {
+  return `<table class="px-table"><thead><tr><th>Assignment</th><th>Class</th><th>Status</th><th>Handed Out</th><th>Due</th><th>Completed</th><th>Graded</th><th>Level</th><th>Grade</th><th>Notes</th></tr></thead>
+    <tbody>${rows.map(statusRowHTML).join('') || '<tr><td colspan="10" class="empty-state">Nothing here</td></tr>'}</tbody></table>`;
+}
+function statusRowHTML(a) {
+  return `<tr data-id="${a.id}">
+    <td><input class="px-editable" data-id="${a.id}" data-field="name" value="${escHtml(a.name)}" style="min-width:110px;"></td>
+    <td style="font-size:11px;color:var(--text-dim);">${escHtml(a.class_name)}</td>
+    <td>${pxSelectCell(a.id, 'status', PX_STATUS_OPTIONS, a.status)}</td>
+    <td>${pxDateCell(a.id, 'date_handed_out', a.date_handed_out)}</td>
+    <td>${pxDateCell(a.id, 'date_due', a.date_due)}</td>
+    <td>${pxDateCell(a.id, 'date_completed', a.date_completed)}</td>
+    <td>${pxDateCell(a.id, 'date_graded', a.date_graded)}</td>
+    <td>${pxSelectCell(a.id, 'level', PX_LEVEL_OPTIONS, a.level)}</td>
+    <td><input class="px-editable" data-id="${a.id}" data-field="grade" value="${escHtml(a.grade||'')}" style="width:55px;"></td>
+    <td><input class="px-editable" data-id="${a.id}" data-field="notes" value="${escHtml(a.notes||'')}" style="min-width:90px;"></td></tr>`;
+}
+
+// GRADE ANALYTICS
+let analyticsData = [];
+
+async function loadAnalyticsClasses() {
+  const classes = await fetchJSON('/api/analytics/classes');
+  const sel = document.getElementById('analytics-class-select');
+  if (classes.length === 0) {
+    sel.innerHTML = '<option value="">No classes yet</option>';
+    return;
+  }
+  sel.innerHTML = classes.map(c => `<option value="${c.id}">${escHtml(c.name)}</option>`).join('');
+  await loadAnalyticsCategories();
+}
+
+async function loadAnalyticsCategories() {
+  const classId = document.getElementById('analytics-class-select').value;
+  if (!classId) return;
+  const cats = await fetchJSON(`/api/analytics/categories/${classId}`);
+  const sel = document.getElementById('analytics-category-select');
+  sel.innerHTML = '<option value="">All Categories</option>' + cats.map(c => `<option value="${c.id}">${escHtml(c.name)}</option>`).join('');
+}
+
+document.getElementById('analytics-class-select').addEventListener('change', loadAnalyticsCategories);
+document.getElementById('analytics-load-btn').addEventListener('click', loadAnalyticsGraph);
+
+async function loadAnalyticsGraph() {
+  const classId = document.getElementById('analytics-class-select').value;
+  const categoryId = document.getElementById('analytics-category-select').value;
+  if (!classId) { toast('Pick a class first', 'error'); return; }
+  let url = `/api/analytics/grades?class_id=${classId}`;
+  if (categoryId) url += `&category_id=${categoryId}`;
+  const analyticsResponse = await fetchJSON(url);
+  analyticsData = analyticsResponse.assignments || [];
+  const overallPct = analyticsResponse.overall_pct;
+  const overallLetter = analyticsResponse.overall_letter;
+  const isUnweighted = analyticsResponse.treat_as_unweighted;
+  renderAnalyticsGraph(analyticsData, overallPct, overallLetter, isUnweighted);
+}
+
+function renderAnalyticsGraph(data, overallPct, overallLetter, isUnweighted) {
+  const emptyEl = document.getElementById('analytics-empty');
+  const canvas = document.getElementById('analytics-canvas');
+  const summaryEl = document.getElementById('analytics-summary');
+  const tooltipEl = document.getElementById('analytics-tooltip');
+
+  const graded = data.filter(d => d.grade_pct !== null);
+
+  if (graded.length === 0) {
+    emptyEl.style.display = 'flex';
+    emptyEl.textContent = 'No graded assignments with numeric grades found.';
+    summaryEl.innerHTML = '';
+    canvas.style.display = 'none';
+    return;
+  }
+
+  emptyEl.style.display = 'none';
+  canvas.style.display = 'block';
+
+  // Summary stats
+  const grades = graded.map(d => d.grade_pct);
+  // Use server-computed overall (weighted or point-pooled); fall back to simple avg
+  const avg = overallPct !== null && overallPct !== undefined
+    ? Math.round(overallPct * 10) / 10
+    : Math.round(grades.reduce((a, b) => a + b, 0) / grades.length * 10) / 10;
+  const highest = Math.max(...grades);
+  const lowest = Math.min(...grades);
+  const trend = grades.length >= 2 ? grades[grades.length - 1] - grades[0] : 0;
+  const modeLabel = isUnweighted ? 'Unweighted (pooled pts)' : 'Weighted avg';
+
+  function pctToLetter(pct) {
+    if (pct >= 97) return 'A+';
+    if (pct >= 93) return 'A';
+    if (pct >= 90) return 'A-';
+    if (pct >= 87) return 'B+';
+    if (pct >= 83) return 'B';
+    if (pct >= 80) return 'B-';
+    if (pct >= 77) return 'C+';
+    if (pct >= 73) return 'C';
+    if (pct >= 70) return 'C-';
+    if (pct >= 65) return 'D';
+    return 'F';
+  }
+
+  summaryEl.innerHTML = [
+    { label: modeLabel, value: avg + '% ' + (overallLetter || pctToLetter(avg)), color: avg >= 90 ? '#10B981' : avg >= 70 ? '#F59E0B' : '#EF4444' },
+    { label: 'Highest', value: highest + '% ' + pctToLetter(highest), color: '#10B981' },
+    { label: 'Lowest', value: lowest + '% ' + pctToLetter(lowest), color: '#EF4444' },
+    { label: 'Trend', value: (trend >= 0 ? '▲ +' : '▼ ') + trend + '%', color: trend >= 0 ? '#10B981' : '#EF4444' },
+    { label: 'Graded', value: graded.length + ' assignments', color: '#6366F1' }
+  ].map(s => `
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 14px;min-width:110px;">
+      <div style="font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.05em;">${s.label}</div>
+      <div style="font-size:16px;font-weight:700;color:${s.color};margin-top:2px;">${s.value}</div>
+    </div>`).join('');
+
+  // Draw canvas graph
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  canvas.style.width = rect.width + 'px';
+  canvas.style.height = rect.height + 'px';
+
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  const W = rect.width, H = rect.height;
+  const PAD = { top: 30, right: 30, bottom: 60, left: 55 };
+  const gW = W - PAD.left - PAD.right;
+  const gH = H - PAD.top - PAD.bottom;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Grade band backgrounds
+  const bands = [
+    { min: 90, max: 100, color: 'rgba(16,185,129,0.06)' },
+    { min: 80, max: 90,  color: 'rgba(99,102,241,0.06)' },
+    { min: 70, max: 80,  color: 'rgba(245,158,11,0.06)' },
+    { min: 0,  max: 70,  color: 'rgba(239,68,68,0.06)'  }
+  ];
+  bands.forEach(b => {
+    const y1 = PAD.top + gH - (b.max / 100) * gH;
+    const y2 = PAD.top + gH - (b.min / 100) * gH;
+    ctx.fillStyle = b.color;
+    ctx.fillRect(PAD.left, y1, gW, y2 - y1);
+  });
+
+  // Grid lines + Y labels
+  const yTicks = [0, 20, 40, 60, 70, 80, 90, 100];
+  ctx.strokeStyle = 'rgba(30,42,66,0.8)';
+  ctx.lineWidth = 1;
+  ctx.fillStyle = '#64748B';
+  ctx.font = '11px -apple-system, sans-serif';
+  ctx.textAlign = 'right';
+  yTicks.forEach(tick => {
+    const y = PAD.top + gH - (tick / 100) * gH;
+    ctx.beginPath(); ctx.moveTo(PAD.left, y); ctx.lineTo(PAD.left + gW, y); ctx.stroke();
+    ctx.fillText(tick + '%', PAD.left - 8, y + 4);
+  });
+
+  // Letter grade labels on right
+  const letterBands = [{ label: 'A', y: 95 }, { label: 'B', y: 85 }, { label: 'C', y: 75 }, { label: 'D', y: 65 }];
+  ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(100,116,139,0.5)';
+  ctx.font = 'bold 11px -apple-system, sans-serif';
+  letterBands.forEach(b => {
+    const y = PAD.top + gH - (b.y / 100) * gH;
+    ctx.fillText(b.label, PAD.left + gW + 6, y + 4);
+  });
+
+  // X labels
+  ctx.fillStyle = '#64748B';
+  ctx.font = '10px -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  const step = Math.max(1, Math.floor(graded.length / 8));
+  graded.forEach((d, i) => {
+    if (i % step !== 0 && i !== graded.length - 1) return;
+    const x = PAD.left + (i / Math.max(graded.length - 1, 1)) * gW;
+    const label = d.name.length > 10 ? d.name.slice(0, 10) + '…' : d.name;
+    ctx.save();
+    ctx.translate(x, H - PAD.bottom + 14);
+    ctx.rotate(-Math.PI / 4);
+    ctx.fillText(label, 0, 0);
+    ctx.restore();
+  });
+
+  // Gradient fill under line
+  const gradient = ctx.createLinearGradient(0, PAD.top, 0, PAD.top + gH);
+  gradient.addColorStop(0, 'rgba(99,102,241,0.3)');
+  gradient.addColorStop(1, 'rgba(99,102,241,0)');
+  ctx.beginPath();
+  graded.forEach((d, i) => {
+    const x = PAD.left + (i / Math.max(graded.length - 1, 1)) * gW;
+    const y = PAD.top + gH - (d.grade_pct / 100) * gH;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.lineTo(PAD.left + gW, PAD.top + gH);
+  ctx.lineTo(PAD.left, PAD.top + gH);
+  ctx.closePath();
+  ctx.fillStyle = gradient;
+  ctx.fill();
+
+  // Main line
+  ctx.beginPath();
+  ctx.strokeStyle = '#6366F1';
+  ctx.lineWidth = 2.5;
+  ctx.lineJoin = 'round';
+  graded.forEach((d, i) => {
+    const x = PAD.left + (i / Math.max(graded.length - 1, 1)) * gW;
+    const y = PAD.top + gH - (d.grade_pct / 100) * gH;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // Moving average line (if 4+ points)
+  if (graded.length >= 4) {
+    const window3 = 3;
+    ctx.beginPath();
+    ctx.strokeStyle = 'rgba(34,211,238,0.6)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 3]);
+    graded.forEach((d, i) => {
+      if (i < window3 - 1) return;
+      const slice = graded.slice(i - window3 + 1, i + 1).map(x => x.grade_pct);
+      const ma = slice.reduce((a, b) => a + b, 0) / slice.length;
+      const x = PAD.left + (i / Math.max(graded.length - 1, 1)) * gW;
+      const y = PAD.top + gH - (ma / 100) * gH;
+      i === window3 - 1 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Dots
+  const dotPoints = graded.map((d, i) => ({
+    x: PAD.left + (i / Math.max(graded.length - 1, 1)) * gW,
+    y: PAD.top + gH - (d.grade_pct / 100) * gH,
+    data: d
+  }));
+
+  dotPoints.forEach(p => {
+    const color = p.data.grade_pct >= 90 ? '#10B981' : p.data.grade_pct >= 80 ? '#6366F1' : p.data.grade_pct >= 70 ? '#F59E0B' : '#EF4444';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = '#0F1522';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  });
+
+  // Tooltip on hover
+  canvas.onmousemove = (e) => {
+    const cr = canvas.getBoundingClientRect();
+    const mx = e.clientX - cr.left;
+    const my = e.clientY - cr.top;
+    let found = null;
+    dotPoints.forEach(p => {
+      if (Math.abs(mx - p.x) < 18 && Math.abs(my - p.y) < 18) found = p;
+    });
+    if (found) {
+      tooltipEl.style.opacity = '1';
+      tooltipEl.style.left = (e.clientX + 14) + 'px';
+      tooltipEl.style.top = (e.clientY - 10) + 'px';
+      const color = found.data.grade_pct >= 90 ? '#10B981' : found.data.grade_pct >= 80 ? '#6366F1' : found.data.grade_pct >= 70 ? '#F59E0B' : '#EF4444';
+        tooltipEl.innerHTML = `
+        <div style="font-weight:700;margin-bottom:4px;">${escHtml(found.data.name)}</div>
+        <div style="color:${color};font-size:15px;font-weight:700;">${found.data.grade_pct}% <span style="font-size:13px;">${escHtml(found.data.grade_letter || '')}</span> <span style="font-size:11px;color:var(--text-dim);">(${escHtml(found.data.grade_raw)})</span></div>
+        ${found.data.date ? `<div style="color:var(--text-dim);font-size:11px;margin-top:2px;">${found.data.date}</div>` : ''}
+        <div style="font-size:11px;margin-top:2px;">Level: ${escHtml(found.data.level)} · ${escHtml(found.data.status)}</div>`;
+      canvas.style.cursor = 'crosshair';
+    } else {
+      tooltipEl.style.opacity = '0';
+      canvas.style.cursor = 'default';
+    }
+  };
+  canvas.onmouseleave = () => { tooltipEl.style.opacity = '0'; };
+}
+
+// LINK CENTER
+async function loadLinks() {
+  const links = await fetchJSON('/api/links');
+  const body = document.getElementById('link-table-body');
+  body.innerHTML = links.map(l => `<tr data-id="${l.id}">
+    <td><input class="px-editable link-editable" data-id="${l.id}" data-field="url" value="${escHtml(l.url)}" style="min-width:160px;"></td>
+    <td><input class="px-editable link-editable" data-id="${l.id}" data-field="description" value="${escHtml(l.description||'')}" style="min-width:140px;"></td>
+    <td><button class="px-row-delete" onclick="deleteLink(${l.id})">✕</button></td></tr>`).join('') || '<tr><td colspan="3" class="empty-state">No links yet</td></tr>';
+  body.querySelectorAll('.link-editable').forEach(el => el.addEventListener('change', () => saveLinkField(el)));
+}
+async function saveLinkField(el) {
+  const row = el.closest('tr');
+  const url = row.querySelector('[data-field="url"]').value;
+  const description = row.querySelector('[data-field="description"]').value;
+  await fetchJSON(`/api/links/${el.dataset.id}`, { method:'PUT', body: JSON.stringify({ url, description }) });
+  toast('Saved', 'success');
+}
+document.getElementById('link-add-btn').addEventListener('click', async () => {
+  const url = document.getElementById('link-url-input').value.trim();
+  const description = document.getElementById('link-desc-input').value.trim();
+  if (!url) { toast('Enter a URL', 'error'); return; }
+  await fetchJSON('/api/links', { method:'POST', body: JSON.stringify({ url, description }) });
+  document.getElementById('link-url-input').value=''; document.getElementById('link-desc-input').value='';
+  await loadLinks(); toast('Link added', 'success');
+});
+async function deleteLink(id) { await fetchJSON(`/api/links/${id}`, { method:'DELETE' }); await loadLinks(); toast('Link removed'); }
+
+// NEW (5.6): SCHEDULE
+async function loadSchedule() {
+  const files = await fetchJSON('/api/schedule');
+  const grid = document.getElementById('schedule-grid');
+  grid.innerHTML = files.map(f => `
+    <div class="schedule-item" onclick="viewSchedule(${f.id})">
+      <button class="schedule-del" onclick="event.stopPropagation(); deleteScheduleFile(${f.id})">✕</button>
+      ${f.mime_type === 'application/pdf' ? '<div class="schedule-pdf-icon">PDF</div>' : `<div class="schedule-thumb-${f.id}" style="height:100px;background:var(--surface2);"></div>`}
+      <div class="schedule-name">${escHtml(f.filename)}</div>
+    </div>`).join('') || '<div class="empty-state">No schedule uploaded yet.</div>';
+  for (const f of files) {
+    if (f.mime_type !== 'application/pdf') {
+      const full = await fetchJSON(`/api/schedule/${f.id}`);
+      const el = grid.querySelector(`.schedule-thumb-${f.id}`);
+      if (el) el.outerHTML = `<img src="data:${full.mime_type};base64,${full.file_base64}">`;
+    }
+  }
+}
+document.getElementById('schedule-upload-btn').addEventListener('click', () => document.getElementById('schedule-input').click());
+document.getElementById('schedule-input').addEventListener('change', async function () {
+  const file = this.files[0]; if (!file) return;
+  const formData = new FormData(); formData.append('file', file);
+  toast('Uploading…');
+  const r = await fetch('/api/schedule', { method:'POST', body: formData });
+  const res = await r.json();
+  if (res.error) { toast(res.error, 'error'); } else { toast('Schedule uploaded', 'success'); await loadSchedule(); }
+  this.value = '';
+});
+async function viewSchedule(id) {
+  const f = await fetchJSON(`/api/schedule/${id}`);
+  const viewer = document.getElementById('schedule-viewer');
+  if (f.mime_type === 'application/pdf') {
+    viewer.innerHTML = `<iframe src="data:application/pdf;base64,${f.file_base64}" style="width:100%;height:75vh;border:none;border-radius:8px;"></iframe>`;
+  } else {
+    viewer.innerHTML = `<img src="data:${f.mime_type};base64,${f.file_base64}">`;
+  }
+}
+async function deleteScheduleFile(id) { await fetchJSON(`/api/schedule/${id}`, { method:'DELETE' }); await loadSchedule(); toast('Removed'); }
+
+// NEW (5.6): EXAM COUNTDOWN
+async function loadExams() {
+  const exams = await fetchJSON('/api/exams');
+  renderExamGrid(exams);
+}
+function renderExamGrid(exams) {
+  const grid = document.getElementById('exam-grid');
+  grid.innerHTML = exams.map(e => `
+    <div class="exam-card" data-exam-date="${e.exam_date}">
+      <button class="exam-del" onclick="deleteExam(${e.id})">✕</button>
+      <div class="exam-name">${escHtml(e.name)}</div>
+      <div class="exam-time" data-countdown>--</div>
+      <div class="exam-sub">${new Date(e.exam_date).toLocaleString()}</div>
+    </div>`).join('') || '<div class="empty-state">No exams yet — add one below</div>';
+  updateExamCountdowns();
+}
+function updateExamCountdowns() {
+  document.querySelectorAll('.exam-card').forEach(card => {
+    const target = new Date(card.dataset.examDate).getTime();
+    const now = Date.now();
+    const diff = target - now;
+    const el = card.querySelector('[data-countdown]');
+    if (diff <= 0) { el.textContent = 'Now'; return; }
+    const days = Math.floor(diff / 86400000);
+    const hours = Math.floor((diff % 86400000) / 3600000);
+    const mins = Math.floor((diff % 3600000) / 60000);
+    const secs = Math.floor((diff % 60000) / 1000);
+    el.textContent = `${days}d ${hours}h ${mins}m ${secs}s`;
+  });
+}
+function startExamInterval() { if (examInterval) clearInterval(examInterval); examInterval = setInterval(updateExamCountdowns, 1000); }
+document.getElementById('exam-add-btn').addEventListener('click', async () => {
+  const name = document.getElementById('exam-name-input').value.trim();
+  const examDate = document.getElementById('exam-date-input').value;
+  if (!name || !examDate) { toast('Enter a name and date/time', 'error'); return; }
+  const res = await fetchJSON('/api/exams', { method:'POST', body: JSON.stringify({ name, exam_date: examDate }) });
+  if (res.error) { toast(res.error, 'error'); return; }
+  document.getElementById('exam-name-input').value=''; document.getElementById('exam-date-input').value='';
+  await loadExams(); toast('Exam added', 'success');
+});
+async function deleteExam(id) { await fetchJSON(`/api/exams/${id}`, { method:'DELETE' }); await loadExams(); toast('Exam removed'); }
+
+// NEW (5.6): SPANISH PRACTICE
+async function loadSpanishConversations() {
+  const convs = await fetchJSON('/api/conversations?kind=spanish');
+  const list = document.getElementById('spanish-conv-list');
+  list.innerHTML = convs.map(c => `
+    <div class="conv-item ${c.id === spanishCurrentConvId ? 'active' : ''}" onclick="selectSpanishConv(${c.id}, '${escHtml(c.title)}')">
+      <span class="conv-title">${escHtml(c.title)}</span>
+      <button class="conv-delete" onclick="renameSpanishConv(event, ${c.id})" title="Rename" style="color:var(--cyan); opacity:1;">✎</button>
+      <button class="conv-delete" onclick="deleteSpanishConv(event, ${c.id})" title="Delete" style="opacity:1;">✕</button>
+    </div>`).join('') || '<div class="empty-state" style="font-size:11px;">No chats yet</div>';
+  if (convs.length > 0 && !spanishCurrentConvId) selectSpanishConv(convs[0].id, convs[0].title);
+  else if (convs.length === 0) await spanishNewChat();
+}
+document.getElementById('spanish-new-btn').addEventListener('click', spanishNewChat);
+async function renameSpanishConv(event, id) {
+  event.stopPropagation();
+  const newTitle = prompt("Rename chat:");
+  if (!newTitle || !newTitle.trim()) return;
+  await fetchJSON(`/api/conversations/${id}/rename`, { method:'POST', body: JSON.stringify({ title: newTitle.trim() }) });
+  await loadSpanishConversations();
+  toast('Chat renamed', 'success');
+}
+async function deleteSpanishConv(event, id) {
+  event.stopPropagation();
+  await fetchJSON(`/api/conversations/${id}`, { method:'DELETE' });
+  if (spanishCurrentConvId === id) spanishCurrentConvId = null;
+  await loadSpanishConversations();
+  toast('Chat deleted');
+}
+async function spanishNewChat() {
+  const res = await fetchJSON('/api/conversations', { method:'POST', body: JSON.stringify({ title:'Nuevo Chat', kind:'spanish' }) });
+  spanishCurrentConvId = res.id;
+  document.getElementById('spanish-messages').innerHTML = '<div class="empty-state">¡Hola! Empecemos a practicar español.</div>';
+  await loadSpanishConversations();
+}
+async function selectSpanishConv(id, title) {
+  spanishCurrentConvId = id;
+  document.querySelectorAll('#spanish-conv-list .conv-item').forEach(el => el.classList.remove('active'));
+  await loadSpanishConversations();
+  const msgs = await fetchJSON(`/api/conversations/${id}/messages`);
+  const container = document.getElementById('spanish-messages');
+  container.innerHTML = '';
+  if (msgs.length === 0) { container.innerHTML = '<div class="empty-state">¡Hola! Empecemos a practicar español.</div>'; }
+  else { msgs.forEach(m => spanishAppendMessage(m.role, m.content)); }
+  scrollToBottom('spanish-messages');
+}
+function spanishAppendMessage(role, content) {
+  const container = document.getElementById('spanish-messages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  const bubbleHTML = role === 'assistant' ? renderMarkdown(content) : escHtml(content);
+  div.innerHTML = `<div class="msg-avatar">${role === 'user' ? '👤' : 'é'}</div>
+    <div class="msg-body"><div class="msg-role">${role === 'user' ? 'Nikhil' : 'Profesor'}</div>
+    <div class="msg-bubble ${role === 'assistant' ? 'md-content' : ''}">${bubbleHTML}</div></div>`;
+  container.appendChild(div);
+  scrollToBottom('spanish-messages');
+}
+document.getElementById('spanish-send-btn').addEventListener('click', spanishSendMessage);
+document.getElementById('spanish-input').addEventListener('keydown', (e) => { if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); spanishSendMessage(); } });
+async function spanishSendMessage() {
+  const inp = document.getElementById('spanish-input');
+  const text = inp.value.trim(); if (!text || !spanishCurrentConvId) return;
+  inp.value=''; autoResize(inp);
+  const welcome = document.getElementById('spanish-messages').querySelector('.empty-state');
+  if (welcome) welcome.remove();
+  spanishAppendMessage('user', text);
+  showTyping('spanish-messages', 'assistant', 'Profesor');
+  const res = await fetchJSON('/api/chat', { method:'POST', body: JSON.stringify({ conversation_id: spanishCurrentConvId, message: text, mode:'spanish' }) });
+  removeTyping('spanish-messages');
+  if (res.error) { toast('Error: ' + res.error, 'error'); return; }
+  spanishAppendMessage('assistant', res.reply);
+  await loadSpanishConversations();
+}
+
+// NEW (5.6): QUICK QUESTIONS (ephemeral — never saved)
+function quickAppendMessage(role, content) {
+  const container = document.getElementById('quick-messages');
+  const empty = container.querySelector('.empty-state'); if (empty) empty.remove();
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  const bubbleHTML = role === 'assistant' ? renderMarkdown(content) : escHtml(content);
+  div.innerHTML = `<div class="msg-avatar">${role === 'user' ? '👤' : '⚡'}</div>
+    <div class="msg-body"><div class="msg-bubble ${role === 'assistant' ? 'md-content' : ''}" style="font-size:12.5px;">${bubbleHTML}</div></div>`;
+  container.appendChild(div);
+  scrollToBottom('quick-messages');
+}
+document.getElementById('quick-send-btn').addEventListener('click', quickSendMessage);
+document.getElementById('quick-clear-btn').addEventListener('click', () => {
+  quickHistory = [];
+  document.getElementById('quick-messages').innerHTML = '<div class="empty-state">Quick questions here never get saved.<br>Closing the app clears them.</div>';
+  toast('Cleared', 'success');
+});
+document.getElementById('quick-input').addEventListener('keydown', (e) => { if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); quickSendMessage(); } });
+document.getElementById('quick-input').addEventListener('input', function(){ autoResize(this); });
+async function quickSendMessage() {
+  const inp = document.getElementById('quick-input');
+  const text = inp.value.trim(); if (!text) return;
+  inp.value=''; inp.style.height='auto';
+  quickAppendMessage('user', text);
+  quickHistory.push({ role:'user', content: text });
+  showTyping('quick-messages', 'assistant', 'Nexus');
+  const res = await fetchJSON('/api/quick-chat', { method:'POST', body: JSON.stringify({ history: quickHistory }) });
+  removeTyping('quick-messages');
+  if (res.error) { toast('Error: ' + res.error, 'error'); return; }
+  quickAppendMessage('assistant', res.reply);
+  quickHistory.push({ role:'assistant', content: res.reply });
+}
+
+// NEW (5.6): DAILY BRIEF
+async function showDailyBrief(force) {
+  const contentEl = document.getElementById('daily-brief-content');
+  const dateEl = document.getElementById('daily-brief-date');
+  contentEl.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text-dim);">Loading today\'s brief…</div>';
+  openModal('daily-brief-modal');
+  const res = await fetchJSON('/api/daily-brief');
+  if (dateEl) dateEl.textContent = new Date().toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+  localStorage.setItem('nexus_last_brief_shown_date', res.date);
+  contentEl.innerHTML = renderDailyBrief(res.content);
+}
+
+function renderDailyBrief(raw) {
+  const SECTIONS = {
+    'MEDICINE & HEALTH': { icon: '🩺', color: '#10B981' },
+    'POLITICS & WORLD':  { icon: '🌍', color: '#6366F1' },
+    'BUSINESS':          { icon: '📊', color: '#F59E0B' },
+    'FUN FACT':          { icon: '💡', color: '#22D3EE' }
+  };
+
+  function matchSection(line) {
+    const upper = line.toUpperCase().trim();
+    for (const key of Object.keys(SECTIONS)) {
+      if (upper === key || upper.includes(key)) return key;
+    }
+    return null;
+  }
+
+  const lines = raw.split('\n').map(l => l.trim()).filter(l => l);
+  let html = '';
+  let currentSection = null;
+  let currentColor = '#6366F1';
+  let itemsHtml = '';
+
+  function flushSection() {
+    if (!currentSection) return;
+    const sec = SECTIONS[currentSection] || { icon: '📌', color: '#6366F1' };
+    html += `
+      <div style="margin:0;border-bottom:1px solid var(--border);">
+        <div style="display:flex;align-items:center;gap:8px;padding:14px 22px 10px;background:var(--surface2);">
+          <span style="font-size:16px;">${sec.icon}</span>
+          <span style="font-size:11px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:${sec.color};">${currentSection}</span>
+        </div>
+        <div style="padding:4px 22px 14px;">${itemsHtml}</div>
+      </div>`;
+    itemsHtml = '';
+  }
+
+  for (const line of lines) {
+    const secMatch = matchSection(line);
+    if (secMatch && !(/^\d+\./.test(line))) {
+      flushSection();
+      currentSection = secMatch;
+      currentColor = SECTIONS[secMatch]?.color || '#6366F1';
+      continue;
+    }
+    const isHeadline = /^\d+\./.test(line);
+    if (isHeadline) {
+      const text = line.replace(/^\d+\.\s*/, '');
+      itemsHtml += `
+        <div style="display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid rgba(30,42,66,0.3);">
+          <span style="color:${currentColor};font-size:16px;margin-top:1px;flex-shrink:0;">●</span>
+          <span style="font-size:13px;line-height:1.55;">${escHtml(text)}</span>
+        </div>`;
+    } else {
+      itemsHtml += `<div style="font-size:13px;line-height:1.65;color:var(--text);padding:7px 0;">${escHtml(line)}</div>`;
+    }
+  }
+  flushSection();
+
+  if (!html) {
+    html = `<div style="padding:20px 22px;font-size:13px;line-height:1.7;white-space:pre-wrap;">${escHtml(raw)}</div>`;
+  }
+
+  return html;
+}
+
+async function maybeAutoShowDailyBrief() {
+  const settings = await fetchJSON('/api/settings');
+  if (settings.daily_brief_enabled !== 'on') return;
+  const today = new Date().toISOString().split('T')[0];
+  const lastShown = localStorage.getItem('nexus_last_brief_shown_date');
+  if (lastShown !== today) showDailyBrief(false);
+}
+
+// SIDEBAR TABS (now includes Quick)
+document.querySelectorAll('.stab').forEach(btn => {
+  if (btn.classList.contains('disabled')) return;
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.stab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.sidebar-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+document.getElementById('logo').addEventListener('click', startNewChat);
+document.getElementById('new-chat-btn').addEventListener('click', startNewChat);
+document.getElementById('send-btn').addEventListener('click', sendMessage);
+document.getElementById('msg-input').addEventListener('keydown', (e) => { if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
+document.getElementById('msg-input').addEventListener('input', function(){ autoResize(this); updateCounts(); });
+</script>
+</body>
+</html>
